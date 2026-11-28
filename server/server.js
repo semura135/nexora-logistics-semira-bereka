@@ -1,19 +1,35 @@
+
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import helmet from "helmet";
+import authRoutes from "./routes/authRoutes.js";
 
 dotenv.config({ path: "../.env" });
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(express.json());
+// Trust only the explicitly configured number of proxy hops.
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+
+if (!Number.isInteger(trustProxyHops) || trustProxyHops < 0) {
+  throw new Error("TRUST_PROXY_HOPS must be a non-negative integer.");
+}
+
+app.set("trust proxy", trustProxyHops);
+
+// Security and request middleware
+app.use(helmet());
 
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
   }),
 );
+
+app.use(express.json({ limit: "10kb" }));
+app.use("/api/auth", authRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
@@ -25,11 +41,14 @@ app.get("/api/health", (req, res) => {
 
 // Central error handler
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  console.error(err);
 
-  res.status(err.status || 500).json({
+  const status = err.status || 500;
+
+  res.status(status).json({
     success: false,
-    message: err.message || "Internal server error",
+    message:
+      status >= 500 ? "Internal server error" : err.message,
   });
 });
 
