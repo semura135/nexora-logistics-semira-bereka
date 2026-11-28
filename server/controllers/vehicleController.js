@@ -1,4 +1,3 @@
-
 import pool from "../config/db.js";
 
 // GET /api/vehicles
@@ -58,6 +57,12 @@ export const getVehicleById = async (req, res, next) => {
 // POST /api/vehicles
 export const createVehicle = async (req, res, next) => {
   try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid request body is required.",
+      });
+    }
     const { plate_no, type, capacity_kg, status = "available" } = req.body;
 
     if (typeof plate_no !== "string" || !plate_no.trim()) {
@@ -121,12 +126,7 @@ export const createVehicle = async (req, res, next) => {
       `INSERT INTO vehicles (plate_no, type, capacity_kg, status)
        VALUES ($1, $2, $3, $4)
        RETURNING id, plate_no, type, capacity_kg, status`,
-      [
-        normalizedPlate,
-        type?.trim() || null,
-        capacity,
-        status,
-      ],
+      [normalizedPlate, type?.trim() || null, capacity, status],
     );
 
     return res.status(201).json({
@@ -146,7 +146,6 @@ export const createVehicle = async (req, res, next) => {
   }
 };
 
-
 // PUT /api/vehicles/:id
 export const updateVehicle = async (req, res, next) => {
   const { id } = req.params;
@@ -161,11 +160,7 @@ export const updateVehicle = async (req, res, next) => {
   const allowedFields = ["plate_no", "type", "capacity_kg", "status"];
   const body = req.body;
 
-  if (
-    !body ||
-    typeof body !== "object" ||
-    Array.isArray(body)
-  ) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
     return res.status(400).json({
       success: false,
       message: "A valid request body is required.",
@@ -219,7 +214,8 @@ export const updateVehicle = async (req, res, next) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Vehicle type must be a string of at most 50 characters or null.",
+        message:
+          "Vehicle type must be a string of at most 50 characters or null.",
       });
     }
 
@@ -232,8 +228,7 @@ export const updateVehicle = async (req, res, next) => {
     } else {
       if (
         typeof body.capacity_kg !== "number" &&
-        (typeof body.capacity_kg !== "string" ||
-          !body.capacity_kg.trim())
+        (typeof body.capacity_kg !== "string" || !body.capacity_kg.trim())
       ) {
         return res.status(400).json({
           success: false,
@@ -310,7 +305,8 @@ export const updateVehicle = async (req, res, next) => {
 
         return res.status(409).json({
           success: false,
-          message: "Cannot change vehicle status while it has an active assignment.",
+          message:
+            "Cannot change vehicle status while it has an active assignment.",
         });
       }
     }
@@ -359,4 +355,3 @@ export const updateVehicle = async (req, res, next) => {
     client.release();
   }
 };
-
