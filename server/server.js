@@ -4,6 +4,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import helmet from "helmet";
 import authRoutes from "./routes/authRoutes.js";
+import vehicleRoutes from "./routes/vehicleRoutes.js";
 
 dotenv.config({ path: "../.env" });
 
@@ -30,6 +31,7 @@ app.use(
 
 app.use(express.json({ limit: "10kb" }));
 app.use("/api/auth", authRoutes);
+app.use("/api/vehicles", vehicleRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
