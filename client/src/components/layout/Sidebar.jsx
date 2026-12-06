@@ -6,21 +6,44 @@ import {
   Truck,
   ClipboardList,
   LogOut,
+  Users,
+  CarFront,
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
 
-  const links = [
+  const role = user?.role;
+
+  const adminLinks = [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/shipments", label: "Shipments", icon: Package },
+    { to: "/shipments/new", label: "Create Shipment", icon: PlusCircle },
+    { to: "/drivers", label: "Drivers", icon: Truck },
+    { to: "/vehicles", label: "Vehicles", icon: CarFront },
+    { to: "/users", label: "Users", icon: Users },
+  ];
+
+  const staffLinks = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/shipments", label: "Shipments", icon: Package },
     { to: "/shipments/new", label: "Create Shipment", icon: PlusCircle },
     { to: "/assignments", label: "Assignments", icon: ClipboardList },
-    ...(user?.role === "driver"
-      ? [{ to: "/driver", label: "My Deliveries", icon: Truck }]
-      : []),
+    { to: "/drivers", label: "Drivers", icon: Truck },
+    { to: "/vehicles", label: "Vehicles", icon: CarFront },
   ];
+
+  const driverLinks = [{ to: "/driver", label: "My Deliveries", icon: Truck }];
+
+  const links =
+    role === "admin"
+      ? adminLinks
+      : role === "staff"
+        ? staffLinks
+        : role === "driver"
+          ? driverLinks
+          : [];
 
   return (
     <aside className="flex min-h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
@@ -37,6 +60,7 @@ export default function Sidebar() {
         <p className="mb-3 px-3 text-xs font-bold uppercase tracking-wider text-slate-400">
           Workspace
         </p>
+
         <nav className="space-y-1">
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -63,13 +87,15 @@ export default function Sidebar() {
           <p className="truncate text-sm font-bold text-slate-800">
             {user?.full_name || user?.fullName || "User"}
           </p>
-          <p className="text-xs capitalize text-slate-500">{user?.role}</p>
+          <p className="text-xs capitalize text-slate-500">{role}</p>
         </div>
+
         <button
           onClick={logout}
           className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-600 hover:bg-red-50 hover:text-red-700"
         >
-          <LogOut size={18} /> Sign out
+          <LogOut size={18} />
+          Sign out
         </button>
       </div>
     </aside>

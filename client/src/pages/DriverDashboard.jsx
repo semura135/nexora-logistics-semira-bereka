@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { Truck, RefreshCw } from "lucide-react";
 import {
-  getShipments,
+  getMyShipments,
   updateShipmentStatus,
 } from "../services/shipmentService";
 import StatusBadge from "../components/common/StatusBadge";
 
 const nextStatuses = {
   assigned: ["picked_up"],
-  picked_up: ["in_transit"],
+  picked_up: ["in_transit", "failed"],
   in_transit: ["delivered", "failed"],
 };
 
@@ -17,12 +17,16 @@ export default function DriverDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const [failureShipmentId, setFailureShipmentId] = useState(null);
+  const [failureNote, setFailureNote] = useState("");
 
   const load = async () => {
     setLoading(true);
     setError("");
+
     try {
-      const result = await getShipments();
+      const result = await getMyShipments();
+
       setShipments(
         result.shipments || result.data?.shipments || result.data || [],
       );
@@ -38,16 +42,22 @@ export default function DriverDashboard() {
   }, []);
 
   const updateStatus = async (shipment, status) => {
-    let note = "";
-    if (status === "failed") {
-      note = window.prompt("Explain why delivery failed:") || "";
-      if (!note.trim()) return;
+    const note = status === "failed" ? failureNote.trim() : "";
+
+    if (status === "failed" && !note) {
+      setError("Please explain why the delivery failed.");
+      return;
     }
 
     setBusyId(shipment.id);
     setError("");
+
     try {
       await updateShipmentStatus(shipment.id, status, note);
+
+      setFailureShipmentId(null);
+      setFailureNote("");
+
       await load();
     } catch (err) {
       setError(err.message);
@@ -60,23 +70,34 @@ export default function DriverDashboard() {
     ["assigned", "picked_up", "in_transit"].includes(item.status),
   );
 
+  const openFailureForm = (shipmentId) => {
+    setFailureShipmentId(shipmentId);
+    setFailureNote("");
+    setError("");
+  };
+
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-slate-500">Driver workspace</p>
+
           <h1 className="mt-1 text-3xl font-extrabold text-slate-900">
             My Deliveries
           </h1>
+
           <p className="mt-2 text-slate-500">
-            Review assigned shipments and update delivery progress.
+            Review your assigned shipments and update delivery progress.
           </p>
         </div>
+
         <button
           onClick={load}
-          className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700"
+          disabled={loading}
+          className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 disabled:opacity-50"
         >
-          <RefreshCw size={16} /> Refresh
+          <RefreshCw size={16} />
+          Refresh
         </button>
       </div>
 
@@ -91,9 +112,11 @@ export default function DriverDashboard() {
       ) : activeShipments.length === 0 ? (
         <div className="mt-8 rounded-xl border border-slate-200 bg-white p-10 text-center">
           <Truck className="mx-auto text-slate-400" size={35} />
+
           <h2 className="mt-4 font-bold text-slate-900">
             No active deliveries
           </h2>
+
           <p className="mt-2 text-sm text-slate-500">
             Your assigned deliveries will appear here.
           </p>
@@ -109,33 +132,53 @@ export default function DriverDashboard() {
                 <p className="font-bold text-slate-900">
                   {shipment.tracking_number}
                 </p>
+
                 <StatusBadge status={shipment.status} />
               </div>
+
               <div className="my-6 grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-xs font-semibold uppercase text-slate-400">
                     Origin
                   </p>
+
                   <p className="mt-1 font-semibold text-slate-800">
                     {shipment.origin}
                   </p>
                 </div>
+
                 <div>
                   <p className="text-xs font-semibold uppercase text-slate-400">
                     Destination
                   </p>
+
                   <p className="mt-1 font-semibold text-slate-800">
                     {shipment.destination}
                   </p>
                 </div>
               </div>
+
+              <div className="mb-5 rounded-lg bg-slate-50 p-3">
+                <p className="text-xs font-semibold uppercase text-slate-400">
+                  Assigned vehicle
+                </p>
+
+                <p className="mt-1 text-sm font-semibold text-slate-800">
+                  {shipment.vehicle_plate || "Vehicle information unavailable"}
+                </p>
+              </div>
+
               <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-5">
                 {(nextStatuses[shipment.status] || []).map((status) => (
                   <button
                     key={status}
                     disabled={busyId === shipment.id}
-                    onClick={() => updateStatus(shipment, status)}
-                    className={`rounded-lg px-4 py-2.5 text-sm font-bold ${
+                    onClick={() =>
+                      status === "failed"
+                        ? openFailureForm(shipment.id)
+                        : updateStatus(shipment, status)
+                    }
+                    className={`rounded-lg px-4 py-2.5 text-sm font-bold disabled:opacity-50 ${
                       status === "failed"
                         ? "border border-red-200 text-red-700 hover:bg-red-50"
                         : "bg-blue-700 text-white hover:bg-blue-800"
@@ -147,6 +190,44 @@ export default function DriverDashboard() {
                   </button>
                 ))}
               </div>
+
+              {failureShipmentId === shipment.id && (
+                <div className="mt-5 border-t border-slate-100 pt-5">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Why did this delivery fail?
+                  </label>
+
+                  <textarea
+                    value={failureNote}
+                    onChange={(e) => setFailureNote(e.target.value)}
+                    rows={3}
+                    maxLength={1000}
+                    placeholder="Explain the reason for the failed delivery..."
+                    className="mt-2 w-full rounded-lg border border-slate-300 p-3 text-sm outline-none focus:border-blue-600"
+                  />
+
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      disabled={busyId === shipment.id || !failureNote.trim()}
+                      onClick={() => updateStatus(shipment, "failed")}
+                      className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                    >
+                      Confirm failure
+                    </button>
+
+                    <button
+                      disabled={busyId === shipment.id}
+                      onClick={() => {
+                        setFailureShipmentId(null);
+                        setFailureNote("");
+                      }}
+                      className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
             </article>
           ))}
         </div>

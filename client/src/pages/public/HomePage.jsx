@@ -17,8 +17,7 @@ import {
 
 import PublicNavbar from "../../components/layout/PublicNavbar";
 import HeroCarousel from "../../components/home/HeroCarousel";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import { trackShipment } from "../../services/trackingService";
 
 const services = [
   {
@@ -241,13 +240,9 @@ export default function HomePage() {
     setTrackingResult(null);
 
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/public/track/${encodeURIComponent(number)}`,
-      );
+      const result = await trackShipment(number);
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success || !result.data) {
+      if (!result.success || !result.data) {
         throw new Error(
           result.message ||
             "Tracking number not found. Please check it and try again.",

@@ -1,9 +1,10 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 :root {
-  font-family: Inter, system-ui, sans-serif;
+  font-family: "Inter", system-ui, sans-serif;
   color: #14181f;
-  background: #ffffff;
+  background: #f6f7f9;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -24,14 +25,27 @@ body {
   min-height: 100vh;
 }
 
-button {
+button,
+input,
+select,
+textarea {
   font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
 }
 
 a {
   text-decoration: none;
 }
 
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Hero truck animation */
 @keyframes truck-float {
   0%,
   100% {
@@ -85,7 +99,6 @@ a {
   from {
     transform: translate3d(0, 0, 0);
   }
-
   to {
     transform: translate3d(-45px, 35px, 0);
   }
@@ -114,7 +127,6 @@ a {
   from {
     transform: rotate(0deg);
   }
-
   to {
     transform: rotate(360deg);
   }
@@ -130,7 +142,6 @@ a {
   from {
     background-position: 100% 0;
   }
-
   to {
     background-position: -100% 0;
   }
@@ -146,7 +157,6 @@ a {
     opacity: 0;
     transform: translateY(14px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -170,6 +180,7 @@ a {
   isolation: isolate;
 }
 
+/* Accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -184,46 +195,4 @@ a {
     opacity: 1;
     transform: none;
   }
-}
-
-/* Application defaults */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
-
-:root {
-  font-family: "Inter", system-ui, sans-serif;
-  color: #14181f;
-  background: #f6f7f9;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
-
-a {
-  text-decoration: none;
-}
-
-button:disabled {
-  cursor: not-allowed;
 }

@@ -4,6 +4,10 @@ export function getShipments() {
   return apiRequest("/api/shipments");
 }
 
+export function getMyShipments() {
+  return apiRequest("/api/driver/shipments");
+}
+
 export function createShipment(shipment) {
   return apiRequest("/api/shipments", {
     method: "POST",
@@ -11,10 +15,17 @@ export function createShipment(shipment) {
   });
 }
 
-export function cancelShipment(id, reason) {
+export function updateShipment(id, shipment) {
+  return apiRequest(`/api/shipments/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(shipment),
+  });
+}
+
+export function cancelShipment(id, note) {
   return apiRequest(`/api/shipments/${id}/cancel`, {
     method: "PATCH",
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ note }),
   });
 }
 

@@ -11,7 +11,7 @@ const initialForm = {
   origin: "",
   destination: "",
   description: "",
-  weight: "",
+  weight_kg: "",
 };
 
 export default function CreateShipment() {
@@ -21,22 +21,32 @@ export default function CreateShipment() {
   const navigate = useNavigate();
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    setForm((previous) => ({
+      ...previous,
+      [e.target.name]: e.target.value,
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (form.weight_kg && Number(form.weight_kg) <= 0) {
+      setError("Weight must be greater than zero.");
+      return;
+    }
+
     setLoading(true);
 
     try {
       await createShipment({
         ...form,
-        weight: form.weight ? Number(form.weight) : null,
+        weight_kg: form.weight_kg ? Number(form.weight_kg) : null,
       });
+
       navigate("/shipments");
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to create shipment.");
     } finally {
       setLoading(false);
     }
@@ -54,6 +64,11 @@ export default function CreateShipment() {
         value={form[name]}
         onChange={handleChange}
         placeholder={placeholder}
+        maxLength={
+          name === "origin" || name === "destination" ? 150 : undefined
+        }
+        min={type === "number" ? "0.01" : undefined}
+        step={type === "number" ? "any" : undefined}
         className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
       />
     </label>
@@ -65,7 +80,8 @@ export default function CreateShipment() {
         to="/shipments"
         className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-blue-700"
       >
-        <ArrowLeft size={17} /> Back to shipments
+        <ArrowLeft size={17} />
+        Back to shipments
       </Link>
 
       <div className="mt-5">
@@ -85,15 +101,20 @@ export default function CreateShipment() {
         className="mt-7 space-y-7 rounded-xl border border-slate-200 bg-white p-6 md:p-8"
       >
         {error && (
-          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          <p
+            role="alert"
+            className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+          >
             {error}
           </p>
         )}
 
         <section>
           <h2 className="mb-5 flex items-center gap-2 text-lg font-bold text-slate-900">
-            <PackageCheck className="text-blue-700" /> People
+            <PackageCheck className="text-blue-700" />
+            People
           </h2>
+
           <div className="grid gap-5 md:grid-cols-2">
             {field("sender_name", "Sender name", "Full name")}
             {field("sender_phone", "Sender phone", "Phone number", "tel")}
@@ -106,17 +127,25 @@ export default function CreateShipment() {
           <h2 className="mb-5 text-lg font-bold text-slate-900">
             Delivery details
           </h2>
+
           <div className="grid gap-5 md:grid-cols-2">
             {field("origin", "Origin", "Pickup location")}
             {field("destination", "Destination", "Delivery location")}
-            {field("weight", "Weight (kg)", "e.g. 5", "number", false)}
-            {field(
-              "description",
-              "Package description",
-              "Describe the package",
-              "text",
-              false,
-            )}
+            {field("weight_kg", "Weight (kg)", "e.g. 5", "number", false)}
+
+            <label className="block">
+              <span className="mb-2 block text-sm font-semibold text-slate-700">
+                Package description
+              </span>
+              <textarea
+                name="description"
+                value={form.description}
+                onChange={handleChange}
+                placeholder="Describe the package"
+                rows={3}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
           </div>
         </section>
 
@@ -127,7 +156,9 @@ export default function CreateShipment() {
           >
             Cancel
           </Link>
+
           <button
+            type="submit"
             disabled={loading}
             className="rounded-lg bg-blue-700 px-6 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60"
           >

@@ -2,11 +2,10 @@ import { useState } from "react";
 import { Package, Menu, X, ArrowUpRight } from "lucide-react";
 
 const links = [
-  { label: "Home", href: "#home" },
-  { label: "About", href: "#about" },
-  { label: "Services", href: "#services" },
-  { label: "Track Shipment", href: "#tracking" },
-  { label: "Contact", href: "#contact" },
+  { label: "Home", href: "/#home" },
+  { label: "About", href: "/#about" },
+  { label: "Services", href: "/#services" },
+  { label: "Track Shipment", href: "/#tracking" },
 ];
 
 export default function PublicNavbar() {
@@ -15,10 +14,11 @@ export default function PublicNavbar() {
   return (
     <header className="absolute inset-x-0 top-0 z-50">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
-        <a href="#home" className="flex items-center gap-3">
+        <a href="/#home" className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white shadow-lg backdrop-blur-md">
             <Package size={23} strokeWidth={2.2} />
           </span>
+
           <span className="text-2xl font-extrabold tracking-tight text-white">
             Nexora<span className="text-blue-400">.</span>
           </span>
@@ -46,7 +46,8 @@ export default function PublicNavbar() {
 
         <button
           type="button"
-          aria-label="Toggle navigation"
+          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}
           className="rounded-lg border border-white/20 bg-white/10 p-2 text-white backdrop-blur-md lg:hidden"
         >
@@ -67,8 +68,10 @@ export default function PublicNavbar() {
                 {link.label}
               </a>
             ))}
+
             <a
               href="/login"
+              onClick={() => setMenuOpen(false)}
               className="rounded-lg bg-blue-600 px-5 py-3 text-center font-bold text-white transition hover:bg-blue-500"
             >
               Staff Login
