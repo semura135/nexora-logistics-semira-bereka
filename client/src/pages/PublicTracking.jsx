@@ -3,7 +3,7 @@ import { Search, Package, MapPin, CheckCircle2, Clock3 } from "lucide-react";
 
 import { trackShipment } from "../services/trackingService";
 import StatusBadge from "../components/common/StatusBadge";
-import PublicNavbar from "../components/layout/PublicNavbar";
+import PublicNavbar from "../components/common/PublicNavbar";
 import { formatDate, formatStatus } from "../lib/formatters";
 
 export default function PublicTracking() {

@@ -12,8 +12,8 @@ import {
   Activity,
 } from "lucide-react";
 
-import PublicNavbar from "../../components/layout/PublicNavbar";
-import HeroCarousel from "../../components/home/HeroCarousel";
+import PublicNavbar from "../../components/common/PublicNavbar";
+import HeroCarousel from "../../components/HeroCarousel";
 import PublicFooter from "../../components/common/PublicFooter";
 
 const services = [
