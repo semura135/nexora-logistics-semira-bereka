@@ -3,6 +3,9 @@ import ProtectedRoute from "./ProtectedRoute";
 import AdminLayout from "../components/layout/AdminLayout";
 
 import HomePage from "../pages/public/HomePage";
+import ShipmentManagement from "../pages/public/services/ShipmentManagement";
+import FleetManagement from "../pages/public/services/FleetManagement";
+import DispatchManagement from "../pages/public/services/DispatchManagement";
 import Login from "../pages/other/Login";
 import Dashboard from "../pages/staff/Dashboard";
 import Shipments from "../pages/staff/Shipments";
@@ -20,6 +23,15 @@ export default function AppRoutes() {
     <Routes>
       {/* Public pages */}
       <Route path="/" element={<HomePage />} />
+      <Route
+        path="/services/shipment-management"
+        element={<ShipmentManagement />}
+      />
+      <Route path="/services/fleet-management" element={<FleetManagement />} />
+      <Route
+        path="/services/dispatch-management"
+        element={<DispatchManagement />}
+      />
       <Route path="/login" element={<Login />} />
       <Route path="/track" element={<PublicTracking />} />
 
