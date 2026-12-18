@@ -1,83 +1,145 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   Package,
   Truck,
+  ClipboardList,
   MapPin,
   ArrowRight,
-  Search,
-  Clock3,
-  Route,
   CheckCircle2,
-  PackageCheck,
-  Globe2,
-  ShieldCheck,
-  MoveUpRight,
   Boxes,
+  Users,
+  ShieldCheck,
+  Activity,
 } from "lucide-react";
 
 import PublicNavbar from "../../components/layout/PublicNavbar";
 import HeroCarousel from "../../components/home/HeroCarousel";
-import { trackShipment } from "../../services/trackingService";
 
 const services = [
   {
-    icon: Package,
     number: "01",
+    icon: Package,
     title: "Shipment Management",
     description:
-      "Keep shipment orders organized from registration to final delivery.",
+      "Create and organize shipment records, generate unique tracking numbers, and manage shipment information from one place.",
+    features: [
+      "Shipment registration and records",
+      "Search and status filtering",
+      "Shipment status history",
+    ],
+    path: "/services/shipment-management",
   },
   {
-    icon: Truck,
     number: "02",
-    title: "Delivery Coordination",
+    icon: Truck,
+    title: "Fleet Management",
     description:
-      "Coordinate available drivers and vehicles for every assigned shipment.",
+      "Maintain driver and vehicle records while keeping their operational availability visible to logistics staff.",
+    features: [
+      "Driver profiles and availability",
+      "Vehicle records and capacity",
+      "Driver and vehicle status",
+    ],
+    path: "/services/fleet-management",
   },
   {
-    icon: Route,
     number: "03",
-    title: "Progress Monitoring",
+    icon: ClipboardList,
+    title: "Dispatch Management",
     description:
-      "Follow shipment status updates throughout the delivery journey.",
+      "Coordinate deliveries by assigning available drivers and vehicles to shipments while keeping assignment records.",
+    features: [
+      "Driver and vehicle assignment",
+      "Availability validation",
+      "Assignment history",
+    ],
+    path: "/services/dispatch-management",
   },
   {
-    icon: MapPin,
     number: "04",
-    title: "Public Tracking",
+    icon: MapPin,
+    title: "Shipment Tracking",
     description:
-      "Check your shipment's route and progress using its tracking number.",
+      "Allow customers to check shipment progress using a unique tracking number, without creating an account.",
+    features: [
+      "Public shipment lookup",
+      "Current shipment status",
+      "Shipment status timeline",
+    ],
+    path: "/track",
   },
 ];
 
 const steps = [
   {
     number: "01",
-    title: "Shipment registered",
-    description:
-      "A shipment is created and receives its own unique tracking number.",
     icon: Package,
+    title: "Shipment Registered",
+    description:
+      "Logistics staff create a shipment record and the system generates a unique tracking number.",
   },
   {
     number: "02",
-    title: "Delivery coordinated",
-    description:
-      "An available driver and vehicle are assigned to the shipment.",
     icon: Truck,
+    title: "Delivery Assigned",
+    description:
+      "Available drivers and vehicles are assigned to the shipment for delivery.",
   },
   {
     number: "03",
-    title: "Progress recorded",
-    description: "Shipment updates are recorded as the delivery moves forward.",
-    icon: CheckCircle2,
+    icon: Activity,
+    title: "Progress Updated",
+    description:
+      "Drivers update delivery progress as the shipment moves through its status lifecycle.",
+  },
+  {
+    number: "04",
+    icon: MapPin,
+    title: "Status Made Visible",
+    description:
+      "Customers can use their tracking number to view the shipment status and recorded updates.",
   },
 ];
 
-function Reveal({ children, className = "", delay = "" }) {
+const faqs = [
+  {
+    question: "What is Nexora Logistics?",
+    answer:
+      "Nexora Logistics is a web-based logistics management platform for organizing shipment records, managing drivers and vehicles, coordinating delivery assignments, and checking shipment progress.",
+  },
+  {
+    question: "How can I track my shipment?",
+    answer:
+      "Open the Shipment Tracking page and enter the unique tracking number provided for your shipment. You do not need to create an account.",
+  },
+  {
+    question: "Can I track a shipment without an account?",
+    answer:
+      "Yes. Public shipment tracking is available to customers using their shipment tracking number.",
+  },
+  {
+    question: "Does shipment tracking show a live GPS location?",
+    answer:
+      "No. The current platform displays shipment status and recorded progress updates. Live GPS and real-time map tracking are not part of the current system.",
+  },
+  {
+    question: "Who updates shipment progress?",
+    answer:
+      "Assigned drivers update the delivery progress of their shipments through the internal driver workflow.",
+  },
+  {
+    question: "Who can access the management system?",
+    answer:
+      "The internal system is for authorized Admin, Logistics Staff, and Driver accounts. Customers can access the public tracking page without logging in.",
+  },
+];
+
+function Reveal({ children, className = "", delay = 0 }) {
   const elementRef = useRef(null);
 
   useEffect(() => {
     const element = elementRef.current;
+
     if (!element) return;
 
     const observer = new IntersectionObserver(
@@ -91,641 +153,458 @@ function Reveal({ children, className = "", delay = "" }) {
     );
 
     observer.observe(element);
+
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div ref={elementRef} className={`reveal ${delay} ${className}`}>
+    <div
+      ref={elementRef}
+      className={`reveal ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
       {children}
     </div>
   );
 }
 
-function formatStatus(status = "") {
-  return status
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function formatDate(date) {
-  if (!date) return "";
-
-  const parsedDate = new Date(date);
-  if (Number.isNaN(parsedDate.getTime())) return "";
-
-  return parsedDate.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
-function TrackingResult({ shipment }) {
-  const status = shipment.status || shipment.current_status || "Unknown";
-
-  const history =
-    shipment.status_history || shipment.statusHistory || shipment.history || [];
-
+function SectionHeading({ eyebrow, title, description, centered = true }) {
   return (
-    <div className="tracking-result mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-slate-50 px-6 py-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.15em] text-slate-500">
-            Tracking number
-          </p>
-          <p className="mt-2 break-all text-lg font-extrabold text-slate-950">
-            {shipment.tracking_number}
-          </p>
-        </div>
+    <div
+      className={`mb-12 max-w-3xl ${
+        centered ? "mx-auto text-center" : "text-left"
+      }`}
+    >
+      <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-blue-700">
+        {eyebrow}
+      </p>
 
-        <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" />
-          {formatStatus(status)}
-        </span>
-      </div>
+      <h2 className="text-3xl font-bold leading-tight tracking-tight text-slate-900 md:text-4xl">
+        {title}
+      </h2>
 
-      <div className="grid gap-6 px-6 py-7 sm:grid-cols-2">
-        <div className="flex items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-            <MapPin size={21} />
-          </span>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Origin
-            </p>
-            <p className="mt-1 font-bold text-slate-900">
-              {shipment.origin || "Not available"}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-            <MapPin size={21} />
-          </span>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Destination
-            </p>
-            <p className="mt-1 font-bold text-slate-900">
-              {shipment.destination || "Not available"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="border-t border-slate-100 px-6 py-7">
-        <h3 className="mb-6 flex items-center gap-2 font-extrabold text-slate-900">
-          <Clock3 size={19} className="text-blue-700" />
-          Shipment history
-        </h3>
-
-        {Array.isArray(history) && history.length > 0 ? (
-          <div className="space-y-5">
-            {history.map((item, index) => (
-              <div key={item.id || index} className="flex gap-4">
-                <div className="flex flex-col items-center">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-700">
-                    <CheckCircle2 size={17} />
-                  </span>
-                  {index !== history.length - 1 && (
-                    <span className="mt-2 h-7 w-px bg-slate-200" />
-                  )}
-                </div>
-
-                <div className="pb-2">
-                  <p className="font-bold text-slate-900">
-                    {formatStatus(item.status || "Status updated")}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {formatDate(
-                      item.created_at || item.updated_at || item.changed_at,
-                    )}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl bg-slate-50 p-5">
-            <p className="font-bold text-slate-900">{formatStatus(status)}</p>
-            <p className="mt-1 text-sm text-slate-500">
-              Current shipment status
-            </p>
-          </div>
-        )}
-      </div>
+      {description && (
+        <p className="mt-4 text-base leading-7 text-slate-600 md:text-lg">
+          {description}
+        </p>
+      )}
     </div>
   );
 }
 
+function ServiceCard({ service, index }) {
+  const Icon = service.icon;
+
+  return (
+    <Reveal delay={index * 100} className="h-full">
+      <a
+        href={service.path}
+        className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl hover:shadow-slate-200/60"
+      >
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-blue-50 text-blue-700 transition group-hover:bg-blue-700 group-hover:text-white">
+            <Icon size={27} strokeWidth={1.8} />
+          </div>
+
+          <span className="text-sm font-semibold tracking-widest text-slate-300">
+            {service.number}
+          </span>
+        </div>
+
+        <h3 className="text-xl font-bold text-slate-900 transition group-hover:text-blue-700">
+          {service.title}
+        </h3>
+
+        <p className="mt-3 flex-1 text-sm leading-7 text-slate-600">
+          {service.description}
+        </p>
+
+        <ul className="mt-6 space-y-3 border-t border-slate-100 pt-5">
+          {service.features.map((feature) => (
+            <li
+              key={feature}
+              className="flex items-start gap-2 text-sm text-slate-600"
+            >
+              <CheckCircle2
+                size={17}
+                className="mt-0.5 shrink-0 text-blue-600"
+              />
+              <span>{feature}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-7 flex items-center gap-2 text-sm font-bold text-blue-700">
+          Explore service
+          <ArrowRight
+            size={17}
+            className="transition-transform group-hover:translate-x-1"
+          />
+        </div>
+      </a>
+    </Reveal>
+  );
+}
+
+function StepCard({ step, index }) {
+  const Icon = step.icon;
+
+  return (
+    <Reveal delay={index * 100} className="relative">
+      <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-6">
+        <div className="mb-5 flex items-center justify-between">
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+            <Icon size={24} strokeWidth={1.8} />
+          </div>
+
+          <span className="text-sm font-bold tracking-widest text-slate-300">
+            {step.number}
+          </span>
+        </div>
+
+        <h3 className="text-lg font-bold text-slate-900">{step.title}</h3>
+
+        <p className="mt-3 text-sm leading-7 text-slate-600">
+          {step.description}
+        </p>
+      </div>
+    </Reveal>
+  );
+}
+
 export default function HomePage() {
-  const [trackingNumber, setTrackingNumber] = useState("");
-  const [trackingResult, setTrackingResult] = useState(null);
-  const [trackingError, setTrackingError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const handleTracking = async (event) => {
-    event.preventDefault();
-
-    const number = trackingNumber.trim();
-
-    if (!number) {
-      setTrackingError("Please enter your tracking number.");
-      setTrackingResult(null);
-      return;
-    }
-
-    setLoading(true);
-    setTrackingError("");
-    setTrackingResult(null);
-
-    try {
-      const result = await trackShipment(number);
-
-      if (!result.success || !result.data) {
-        throw new Error(
-          result.message ||
-            "Tracking number not found. Please check it and try again.",
-        );
-      }
-
-      setTrackingResult(result.data);
-    } catch (error) {
-      setTrackingError(
-        error.message ||
-          "Unable to connect to the tracking service. Please try again.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <>
       <PublicNavbar />
 
       <main>
+        {/* HERO */}
         <HeroCarousel />
 
-        {/* Brand introduction strip */}
-        <section className="relative z-20 -mt-1 bg-white">
-          <div className="mx-auto grid max-w-7xl grid-cols-2 divide-y divide-slate-100 px-6 py-8 sm:grid-cols-4 sm:divide-x sm:divide-y-0 lg:px-10">
-            {[
-              { icon: ShieldCheck, label: "Organized operations" },
-              { icon: PackageCheck, label: "Shipment visibility" },
-              { icon: Truck, label: "Delivery coordination" },
-              { icon: Globe2, label: "Connected workflow" },
-            ].map((item) => {
-              const Icon = item.icon;
+        {/* SERVICES */}
+        <section id="services" className="scroll-mt-24 bg-white py-20 md:py-24">
+          <div className="mx-auto max-w-7xl px-5 md:px-8">
+            <SectionHeading
+              eyebrow="What We Manage"
+              title="Logistics Operations, Connected"
+              description="A centralized platform for managing shipments, coordinating resources, and keeping delivery progress visible."
+            />
 
-              return (
-                <div
-                  key={item.label}
-                  className="flex items-center gap-3 px-3 py-4 sm:justify-center sm:px-5"
-                >
-                  <Icon size={21} className="shrink-0 text-blue-700" />
-                  <span className="text-xs font-bold text-slate-700 sm:text-sm">
-                    {item.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Tracking */}
-        <section
-          id="tracking"
-          className="relative scroll-mt-10 overflow-hidden bg-[#f4f7fc] px-6 py-24 lg:px-10"
-        >
-          <div className="tracking-orb pointer-events-none absolute -right-28 top-0 h-96 w-96 rounded-full bg-blue-200/40 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-blue-100/70 blur-3xl" />
-
-          <div className="relative mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[0.85fr_1.15fr]">
-            <Reveal>
-              <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-blue-700 shadow-sm">
-                <PackageCheck size={15} />
-                Track your shipment
-              </span>
-
-              <h2 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl">
-                Your delivery.
-                <span className="block text-blue-700">One search away.</span>
-              </h2>
-
-              <p className="mt-6 max-w-lg text-base leading-8 text-slate-600">
-                Stay informed about your shipment. Enter your tracking number to
-                check its current status, delivery route, and recorded progress.
-              </p>
-
-              <div className="mt-8 flex items-center gap-3 text-sm font-semibold text-slate-600">
-                <ShieldCheck size={19} className="text-blue-700" />
-                Public tracking without an account
-              </div>
-            </Reveal>
-
-            <Reveal delay="reveal-delay-2">
-              <div className="relative rounded-3xl border border-white bg-white p-5 shadow-2xl shadow-blue-950/10 sm:p-8">
-                <div className="absolute -right-3 -top-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-700 text-white shadow-lg shadow-blue-700/30">
-                  <Search size={22} />
-                </div>
-
-                <div className="mb-7">
-                  <p className="text-sm font-bold text-slate-500">
-                    SHIPMENT LOOKUP
-                  </p>
-                  <h3 className="mt-2 text-2xl font-extrabold text-slate-950">
-                    Track a delivery
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
-                    Use the tracking number provided when your shipment was
-                    created.
-                  </p>
-                </div>
-
-                <form onSubmit={handleTracking}>
-                  <label
-                    htmlFor="tracking-number"
-                    className="mb-2 block text-sm font-bold text-slate-700"
-                  >
-                    Tracking number
-                  </label>
-
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <input
-                      id="tracking-number"
-                      type="text"
-                      value={trackingNumber}
-                      onChange={(event) =>
-                        setTrackingNumber(event.target.value)
-                      }
-                      placeholder="e.g. NX-XXXXXXXX"
-                      className="h-14 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
-                    />
-
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 font-bold text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-0.5 hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {loading ? "Searching..." : "Track now"}
-                      {!loading && <ArrowRight size={18} />}
-                    </button>
-                  </div>
-                </form>
-
-                {trackingError && (
-                  <div
-                    role="alert"
-                    className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
-                  >
-                    {trackingError}
-                  </div>
-                )}
-
-                {trackingResult && <TrackingResult shipment={trackingResult} />}
-
-                {!trackingResult && !trackingError && (
-                  <div className="mt-6 flex items-center gap-3 border-t border-slate-100 pt-5 text-xs text-slate-500">
-                    <Package size={17} className="text-blue-700" />
-                    Your shipment details are protected.
-                  </div>
-                )}
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* Services */}
-        <section
-          id="services"
-          className="scroll-mt-10 bg-white px-6 py-24 lg:px-10"
-        >
-          <div className="mx-auto max-w-7xl">
-            <Reveal>
-              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-                <div className="max-w-2xl">
-                  <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-blue-700">
-                    What we do
-                  </span>
-                  <h2 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">
-                    Logistics, brought together.
-                  </h2>
-                  <p className="mt-5 max-w-xl leading-8 text-slate-600">
-                    A connected platform for organizing shipments, coordinating
-                    deliveries, and keeping progress visible.
-                  </p>
-                </div>
-
-                <a
-                  href="#tracking"
-                  className="group inline-flex items-center gap-2 font-bold text-blue-700"
-                >
-                  Track a shipment
-                  <MoveUpRight
-                    size={18}
-                    className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
-                  />
-                </a>
-              </div>
-            </Reveal>
-
-            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {services.map((service, index) => {
-                const Icon = service.icon;
-
-                return (
-                  <Reveal
-                    key={service.number}
-                    delay={`reveal-delay-${index + 1}`}
-                  >
-                    <article className="service-card group relative h-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-7">
-                      <div className="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-blue-50 transition-transform duration-500 group-hover:scale-[2.2]" />
-
-                      <div className="relative flex items-center justify-between">
-                        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 transition duration-300 group-hover:bg-blue-700 group-hover:text-white">
-                          <Icon size={26} strokeWidth={1.8} />
-                        </span>
-                        <span className="text-sm font-extrabold text-slate-300">
-                          {service.number}
-                        </span>
-                      </div>
-
-                      <div className="relative">
-                        <h3 className="mt-8 text-lg font-extrabold text-slate-950">
-                          {service.title}
-                        </h3>
-                        <p className="mt-3 text-sm leading-7 text-slate-600">
-                          {service.description}
-                        </p>
-                      </div>
-
-                      <div className="relative mt-7 flex items-center justify-between border-t border-slate-100 pt-5">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                          Nexora Logistics
-                        </span>
-                        <ArrowRight
-                          size={18}
-                          className="text-blue-700 transition-transform duration-300 group-hover:translate-x-2"
-                        />
-                      </div>
-                    </article>
-                  </Reveal>
-                );
-              })}
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {services.map((service, index) => (
+                <ServiceCard
+                  key={service.number}
+                  service={service}
+                  index={index}
+                />
+              ))}
             </div>
           </div>
         </section>
 
-        {/* About */}
+        {/* HOW IT WORKS */}
         <section
-          id="about"
-          className="scroll-mt-10 overflow-hidden bg-[#f4f7fc] px-6 py-24 lg:px-10"
+          id="how-it-works"
+          className="scroll-mt-24 bg-slate-50 py-20 md:py-24"
         >
-          <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2">
+          <div className="mx-auto max-w-7xl px-5 md:px-8">
+            <SectionHeading
+              eyebrow="The Process"
+              title="How It Works"
+              description="From shipment registration to customer tracking, each stage follows a clear delivery workflow."
+            />
+
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {steps.map((step, index) => (
+                <StepCard key={step.number} step={step} index={index} />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ABOUT */}
+        <section id="about" className="scroll-mt-24 bg-white py-20 md:py-24">
+          <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 md:px-8 lg:grid-cols-2">
             <Reveal>
-              <div className="about-visual relative min-h-[420px] overflow-hidden rounded-3xl bg-slate-950 p-8 shadow-2xl sm:p-12">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,rgba(37,99,235,0.45),transparent_38%)]" />
-                <div className="about-ring absolute -right-20 -top-20 h-80 w-80 rounded-full border border-blue-300/20" />
-                <div className="about-ring absolute -right-4 top-16 h-56 w-56 rounded-full border border-blue-300/20" />
-
-                <div className="relative flex h-full min-h-[340px] flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/30">
-                      <Globe2 size={29} />
-                    </span>
-                    <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold tracking-wider text-blue-100">
-                      CONNECTED LOGISTICS
-                    </span>
-                  </div>
-
-                  <div>
-                    <div className="mb-5 flex items-center gap-3">
-                      <span className="h-px w-10 bg-blue-400" />
-                      <span className="text-xs font-bold uppercase tracking-[0.2em] text-blue-300">
-                        The Nexora approach
-                      </span>
-                    </div>
-
-                    <h3 className="max-w-lg text-4xl font-extrabold leading-tight text-white sm:text-5xl">
-                      Every shipment has a journey.
-                    </h3>
-
-                    <p className="mt-5 max-w-md leading-7 text-slate-300">
-                      Bring the people, vehicles, and shipment updates together
-                      in one organized workflow.
-                    </p>
-                  </div>
-
-                  <div className="mt-8 flex items-center gap-3 text-sm font-semibold text-white/80">
-                    <span className="h-2 w-2 rounded-full bg-blue-400 shadow-[0_0_12px_rgba(96,165,250,0.9)]" />
-                    One connected platform
-                  </div>
-                </div>
-              </div>
-            </Reveal>
-
-            <Reveal delay="reveal-delay-2">
-              <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-blue-700">
+              <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-blue-700">
                 About Nexora
-              </span>
+              </p>
 
-              <h2 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl">
-                A clearer view of every delivery.
+              <h2 className="max-w-xl text-3xl font-bold leading-tight tracking-tight text-slate-900 md:text-4xl">
+                Bringing Shipment Operations Into One Organized System
               </h2>
 
-              <p className="mt-6 leading-8 text-slate-600">
-                Nexora Logistics is a shipment management platform designed to
-                bring shipment orders, drivers, vehicles, and delivery updates
-                together in one organized system.
+              <p className="mt-6 text-base leading-8 text-slate-600">
+                Nexora Logistics is designed to simplify the way logistics
+                operations are managed. It brings shipment records, driver and
+                vehicle information, delivery assignments, and shipment progress
+                together in one platform.
               </p>
 
-              <p className="mt-4 leading-8 text-slate-600">
-                Logistics staff can coordinate deliveries while customers can
-                check shipment progress using a tracking number, without needing
-                an account.
+              <p className="mt-4 text-base leading-8 text-slate-600">
+                Internal teams can coordinate deliveries through role-based
+                workflows, while customers can independently check shipment
+                progress using a tracking number.
               </p>
-
-              <div className="mt-8 grid gap-4 sm:grid-cols-2">
-                {[
-                  "Organized shipment records",
-                  "Driver and vehicle coordination",
-                  "Recorded shipment history",
-                  "Public shipment tracking",
-                ].map((item) => (
-                  <div key={item} className="flex items-center gap-3">
-                    <CheckCircle2
-                      size={19}
-                      className="shrink-0 text-blue-700"
-                    />
-                    <span className="text-sm font-bold text-slate-800">
-                      {item}
-                    </span>
-                  </div>
-                ))}
-              </div>
 
               <a
                 href="#services"
-                className="group mt-9 inline-flex items-center gap-3 rounded-xl bg-blue-700 px-6 py-4 font-bold text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-1 hover:bg-blue-800"
+                className="mt-8 inline-flex items-center gap-2 rounded-lg bg-blue-700 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-800"
               >
-                Discover the platform
-                <ArrowRight
-                  size={18}
-                  className="transition-transform group-hover:translate-x-1"
-                />
+                Explore Our Services
+                <ArrowRight size={17} />
               </a>
             </Reveal>
-          </div>
-        </section>
 
-        {/* Workflow */}
-        <section className="relative overflow-hidden bg-slate-950 px-6 py-24 lg:px-10">
-          <div className="pointer-events-none absolute -left-48 top-0 h-[500px] w-[500px] rounded-full bg-blue-700/10 blur-3xl" />
-
-          <div className="relative mx-auto max-w-7xl">
-            <Reveal>
-              <div className="mx-auto max-w-2xl text-center">
-                <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-blue-300">
-                  How it works
-                </span>
-                <h2 className="mt-4 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-                  One journey. Three key stages.
-                </h2>
-                <p className="mt-5 leading-8 text-slate-400">
-                  A clear workflow helps keep every shipment moving through its
-                  delivery stages.
+            <Reveal delay={150}>
+              <div className="rounded-2xl bg-slate-900 p-8 text-white md:p-10">
+                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-300">
+                  One Connected Workflow
                 </p>
+
+                <h3 className="mt-4 text-2xl font-bold leading-snug md:text-3xl">
+                  The essential parts of delivery management, working together.
+                </h3>
+
+                <div className="mt-9 space-y-6">
+                  {[
+                    {
+                      icon: Boxes,
+                      title: "Organized Shipment Records",
+                      text: "Keep shipment information structured and accessible.",
+                    },
+                    {
+                      icon: Users,
+                      title: "Coordinated Resources",
+                      text: "Manage driver and vehicle availability for assignments.",
+                    },
+                    {
+                      icon: ShieldCheck,
+                      title: "Role-Based Access",
+                      text: "Give internal users access according to their responsibilities.",
+                    },
+                    {
+                      icon: MapPin,
+                      title: "Public Shipment Tracking",
+                      text: "Let customers view shipment progress with a tracking number.",
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+
+                    return (
+                      <div key={item.title} className="flex gap-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/10 text-blue-300">
+                          <Icon size={22} />
+                        </div>
+
+                        <div>
+                          <h4 className="font-semibold text-white">
+                            {item.title}
+                          </h4>
+                          <p className="mt-1 text-sm leading-6 text-slate-300">
+                            {item.text}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </Reveal>
+          </div>
+        </section>
 
-            <div className="relative mt-16 grid gap-8 md:grid-cols-3">
-              <div className="workflow-line absolute left-[16%] right-[16%] top-8 hidden h-px bg-gradient-to-r from-blue-700/20 via-blue-400/70 to-blue-700/20 md:block" />
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-24 bg-slate-50 py-20 md:py-24">
+          <div className="mx-auto max-w-4xl px-5 md:px-8">
+            <SectionHeading
+              eyebrow="Frequently Asked Questions"
+              title="Questions, Answered"
+              description="Find out how Nexora Logistics works and how to use its shipment tracking service."
+            />
 
-              {steps.map((step, index) => {
-                const Icon = step.icon;
+            <div className="space-y-4">
+              {faqs.map((faq, index) => (
+                <Reveal key={faq.question} delay={index * 50}>
+                  <details className="group rounded-xl border border-slate-200 bg-white p-5 open:border-blue-200 md:p-6">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-5 font-semibold text-slate-900 marker:hidden">
+                      <span>{faq.question}</span>
 
-                return (
-                  <Reveal key={step.number} delay={`reveal-delay-${index + 1}`}>
-                    <article className="relative text-center md:text-left">
-                      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-400/30 bg-blue-500/10 text-blue-300 shadow-[0_0_30px_rgba(37,99,235,0.12)] md:mx-0">
-                        <Icon size={27} />
-                      </div>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition group-open:rotate-45 group-open:bg-blue-50 group-open:text-blue-700">
+                        <span className="text-xl font-normal">+</span>
+                      </span>
+                    </summary>
 
-                      <p className="mt-7 text-xs font-extrabold tracking-[0.2em] text-blue-300">
-                        STEP {step.number}
-                      </p>
-
-                      <h3 className="mt-3 text-xl font-extrabold text-white">
-                        {step.title}
-                      </h3>
-
-                      <p className="mx-auto mt-3 max-w-sm leading-7 text-slate-400 md:mx-0">
-                        {step.description}
-                      </p>
-                    </article>
-                  </Reveal>
-                );
-              })}
+                    <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">
+                      {faq.answer}
+                    </p>
+                  </details>
+                </Reveal>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section className="bg-white px-6 py-20 lg:px-10">
-          <Reveal>
-            <div className="cta-panel relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-blue-700 px-8 py-14 shadow-2xl shadow-blue-900/20 sm:px-12 lg:px-16">
-              <div className="absolute -right-16 -top-28 h-80 w-80 rounded-full border border-white/15" />
-              <div className="absolute -right-2 -top-12 h-56 w-56 rounded-full border border-white/15" />
-              <div className="absolute -bottom-36 left-1/3 h-72 w-72 rounded-full bg-blue-500/40 blur-3xl" />
+        {/* CONTACT */}
+        <section id="contact" className="scroll-mt-24 bg-white py-20 md:py-24">
+          <div className="mx-auto max-w-5xl px-5 md:px-8">
+            <Reveal>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-7 py-12 text-center md:px-14 md:py-16">
+                <p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-700">
+                  Shipment Assistance
+                </p>
 
-              <div className="relative flex flex-col items-start justify-between gap-10 lg:flex-row lg:items-center">
-                <div className="max-w-2xl">
-                  <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-blue-200">
-                    Your shipment journey
-                  </span>
-                  <h2 className="mt-4 text-4xl font-extrabold leading-tight text-white sm:text-5xl">
-                    Ready to check your delivery?
-                  </h2>
-                  <p className="mt-5 max-w-xl leading-8 text-blue-100">
-                    Get the latest recorded shipment progress with your Nexora
-                    tracking number.
-                  </p>
-                </div>
+                <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-bold leading-tight text-slate-900 md:text-4xl">
+                  Need to Check Your Shipment Progress?
+                </h2>
+
+                <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-600">
+                  Use your shipment tracking number to view its current status
+                  and recorded delivery updates. If you need to change shipment
+                  details, contact the sender or logistics provider who issued
+                  your tracking number.
+                </p>
 
                 <a
-                  href="#tracking"
-                  className="group inline-flex shrink-0 items-center gap-3 rounded-xl bg-white px-7 py-4 font-extrabold text-blue-800 shadow-xl transition hover:-translate-y-1 hover:bg-blue-50"
+                  href="/track"
+                  className="mt-8 inline-flex items-center gap-2 rounded-lg bg-blue-700 px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-800"
                 >
-                  Track your shipment
-                  <ArrowRight
-                    size={19}
-                    className="transition-transform group-hover:translate-x-1"
-                  />
+                  Go to Shipment Tracking
+                  <ArrowRight size={17} />
                 </a>
               </div>
-            </div>
-          </Reveal>
+            </Reveal>
+          </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-[#0b1220] px-6 pb-8 pt-16 text-white lg:px-10">
-        <div className="mx-auto grid max-w-7xl gap-12 border-b border-white/10 pb-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
-          <div>
-            <a href="#home" className="inline-flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-700 text-white shadow-lg shadow-blue-950/30">
-                <Boxes size={23} />
-              </span>
+      {/* FOOTER */}
+      <footer className="bg-slate-950 text-white">
+        <div className="mx-auto grid max-w-7xl gap-12 px-5 py-14 md:grid-cols-2 md:px-8 lg:grid-cols-4">
+          <div className="lg:col-span-1">
+            <a href="/#home" className="inline-flex flex-col">
               <span className="text-2xl font-extrabold tracking-tight">
-                Nexora<span className="text-blue-400">.</span>
+                NEXORA
+              </span>
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">
+                Logistics
               </span>
             </a>
 
-            <p className="mt-6 max-w-sm text-sm leading-7 text-slate-400">
-              Bringing shipment management, delivery coordination, and shipment
-              visibility together in one connected platform.
+            <p className="mt-5 max-w-xs text-sm leading-7 text-slate-400">
+              A connected platform for shipment management, fleet coordination,
+              dispatch, and shipment tracking.
             </p>
           </div>
 
           <div>
-            <h3 className="font-extrabold text-white">Explore</h3>
-            <div className="mt-6 flex flex-col gap-4 text-sm text-slate-400">
-              <a className="footer-link" href="#home">
-                Home
-              </a>
-              <a className="footer-link" href="#about">
-                About us
-              </a>
-              <a className="footer-link" href="#services">
-                Services
-              </a>
-              <a className="footer-link" href="#tracking">
-                Track shipment
-              </a>
-            </div>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+              Quick Links
+            </h3>
+
+            <ul className="mt-5 space-y-3 text-sm text-slate-400">
+              <li>
+                <a href="/#home" className="transition hover:text-white">
+                  Home
+                </a>
+              </li>
+              <li>
+                <a href="/#services" className="transition hover:text-white">
+                  Services
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/#how-it-works"
+                  className="transition hover:text-white"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a href="/#about" className="transition hover:text-white">
+                  About Us
+                </a>
+              </li>
+              <li>
+                <a href="/#faq" className="transition hover:text-white">
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a href="/#contact" className="transition hover:text-white">
+                  Contact
+                </a>
+              </li>
+            </ul>
           </div>
 
           <div>
-            <h3 className="font-extrabold text-white">Quick access</h3>
-            <div className="mt-6 flex flex-col gap-4 text-sm text-slate-400">
-              <a className="footer-link" href="/login">
-                Staff login
-              </a>
-              <a className="footer-link" href="#tracking">
-                Shipment lookup
-              </a>
-            </div>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+              Our Services
+            </h3>
+
+            <ul className="mt-5 space-y-3 text-sm text-slate-400">
+              <li>
+                <a
+                  href="/services/shipment-management"
+                  className="transition hover:text-white"
+                >
+                  Shipment Management
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/services/fleet-management"
+                  className="transition hover:text-white"
+                >
+                  Fleet Management
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/services/dispatch-management"
+                  className="transition hover:text-white"
+                >
+                  Dispatch Management
+                </a>
+              </li>
+              <li>
+                <a href="/track" className="transition hover:text-white">
+                  Shipment Tracking
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+              Internal Access
+            </h3>
+
+            <p className="mt-5 text-sm leading-7 text-slate-400">
+              Authorized team members can access the internal logistics
+              management system through the staff login page.
+            </p>
+
+            <a
+              href="/login"
+              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-400 transition hover:text-blue-300"
+            >
+              Staff Login
+              <ArrowRight size={16} />
+            </a>
           </div>
         </div>
 
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-3 pt-7 text-xs text-slate-500 sm:flex-row">
-          <p>
-            © {new Date().getFullYear()} Nexora Logistics. All rights reserved.
-          </p>
-          <a href="#home" className="footer-link">
-            Back to top ↑
-          </a>
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-6 text-xs text-slate-500 md:flex-row md:items-center md:justify-between md:px-8">
+            <p>
+              © {new Date().getFullYear()} Nexora Logistics. All rights
+              reserved.
+            </p>
+            <p>Logistics Management System</p>
+          </div>
         </div>
       </footer>
     </>

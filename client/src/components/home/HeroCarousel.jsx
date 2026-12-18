@@ -3,22 +3,22 @@ import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 const slides = [
   {
-    title: "Moving Your World,",
-    highlight: "One Delivery at a Time.",
+    title: "Manage Every Shipment,",
+    highlight: "From One Place.",
     description:
-      "Reliable shipment management and smarter delivery solutions that keep your business moving forward.",
+      "Organize shipments, manage delivery operations, and keep your logistics workflow connected.",
   },
   {
-    title: "Every Shipment,",
-    highlight: "Every Step, Under Control.",
+    title: "Coordinate Drivers,",
+    highlight: "Control Deliveries.",
     description:
-      "From dispatch to destination, stay informed with a delivery experience built around visibility and trust.",
+      "Assign drivers and vehicles to shipments and manage delivery progress through one platform.",
   },
   {
-    title: "Delivering More,",
-    highlight: "Beyond Expectations.",
+    title: "Track Every Shipment,",
+    highlight: "Stay Informed.",
     description:
-      "Connect your shipments, drivers, and destinations through one streamlined logistics experience.",
+      "Check shipment status and follow delivery progress using a simple public tracking experience.",
   },
 ];
 
@@ -66,7 +66,7 @@ export default function HeroCarousel() {
 
       <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-12 px-6 pb-24 pt-20 lg:grid-cols-[1.1fr_0.9fr] lg:px-10">
         {/* Main content */}
-        <div className="max-w-2xl">
+        <div className="max-w-2xl" aria-live="polite" aria-atomic="true">
           <h1
             key={slide.title}
             className="hero-title text-5xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-6xl lg:text-[68px] xl:text-[76px]"
@@ -81,7 +81,7 @@ export default function HeroCarousel() {
 
           <div className="mt-10 flex flex-wrap items-center gap-4">
             <a
-              href="#tracking"
+              href="/track"
               className="group inline-flex items-center gap-3 rounded-lg bg-blue-600 px-7 py-4 font-bold text-white shadow-xl shadow-blue-950/40 transition duration-300 hover:-translate-y-1 hover:bg-blue-500"
             >
               Track Your Shipment
