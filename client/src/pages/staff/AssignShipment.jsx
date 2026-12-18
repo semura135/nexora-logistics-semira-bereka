@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Truck } from "lucide-react";
-import { getShipments, assignShipment } from "../services/shipmentService";
-import { getDrivers } from "../services/driverService";
-import { getVehicles } from "../services/vehicleService";
+import { getShipments, assignShipment } from "../../services/shipmentService";
+import { getDrivers } from "../../services/driverService";
+import { getVehicles } from "../../services/vehicleService";
 
 export default function AssignShipment() {
   const [shipments, setShipments] = useState([]);

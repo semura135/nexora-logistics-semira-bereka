@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { getUsers, createUser, updateUser } from "../services/userService";
+import { getUsers, createUser, updateUser } from "../../services/userService";
 
 export default function Users() {
   const [users, setUsers] = useState([]);

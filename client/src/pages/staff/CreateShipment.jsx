@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, PackageCheck } from "lucide-react";
-import { createShipment } from "../services/shipmentService";
+import { createShipment } from "../../services/shipmentService";
 
 const initialForm = {
   sender_name: "",

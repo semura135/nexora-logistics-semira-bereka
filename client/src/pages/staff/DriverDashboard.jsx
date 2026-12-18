@@ -3,8 +3,8 @@ import { Truck, RefreshCw } from "lucide-react";
 import {
   getMyShipments,
   updateShipmentStatus,
-} from "../services/shipmentService";
-import StatusBadge from "../components/common/StatusBadge";
+} from "../../services/shipmentService";
+import StatusBadge from "../../components/common/StatusBadge";
 
 const nextStatuses = {
   assigned: ["picked_up"],

@@ -5,9 +5,9 @@ import {
   getShipments,
   updateShipment,
   cancelShipment,
-} from "../services/shipmentService";
-import StatusBadge from "../components/common/StatusBadge";
-import { formatDate } from "../lib/formatters";
+} from "../../services/shipmentService";
+import StatusBadge from "../../components/common/StatusBadge";
+import { formatDate } from "../../lib/formatters";
 
 const statuses = [
   "pending",

@@ -11,7 +11,7 @@ import {
   CarFront,
   PackageCheck,
 } from "lucide-react";
-import { getDashboardSummary } from "../services/dashboardService";
+import { getDashboardSummary } from "../../services/dashboardService";
 
 const cards = [
   { label: "Total Shipments", key: "total_shipments", icon: Package },

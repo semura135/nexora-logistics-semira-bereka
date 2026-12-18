@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Package, LockKeyhole, Mail, ArrowRight } from "lucide-react";
-import { loginUser } from "../services/authService";
-import useAuth from "../hooks/useAuth";
+import { loginUser } from "../../services/authService";
+import useAuth from "../../hooks/useAuth";
 
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });

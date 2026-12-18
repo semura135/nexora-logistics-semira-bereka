@@ -3,17 +3,17 @@ import ProtectedRoute from "./ProtectedRoute";
 import AdminLayout from "../components/layout/AdminLayout";
 
 import HomePage from "../pages/public/HomePage";
-import Login from "../pages/Login";
-import Dashboard from "../pages/Dashboard";
-import Shipments from "../pages/Shipments";
-import CreateShipment from "../pages/CreateShipment";
-import AssignShipment from "../pages/AssignShipment";
-import DriverDashboard from "../pages/DriverDashboard";
-import PublicTracking from "../pages/PublicTracking";
-import NotFound from "../pages/NotFound";
-import Drivers from "../pages/Drivers";
-import Vehicles from "../pages/Vehicles";
-import Users from "../pages/Users";
+import Login from "../pages/other/Login";
+import Dashboard from "../pages/staff/Dashboard";
+import Shipments from "../pages/staff/Shipments";
+import CreateShipment from "../pages/staff/CreateShipment";
+import AssignShipment from "../pages/staff/AssignShipment";
+import DriverDashboard from "../pages/staff/DriverDashboard";
+import PublicTracking from "../pages/public/services/PublicTracking";
+import NotFound from "../pages/other/NotFound";
+import Drivers from "../pages/staff/Drivers";
+import Vehicles from "../pages/staff/Vehicles";
+import Users from "../pages/staff/Users";
 
 export default function AppRoutes() {
   return (

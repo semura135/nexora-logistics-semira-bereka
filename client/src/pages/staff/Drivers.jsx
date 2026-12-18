@@ -3,8 +3,8 @@ import {
   createDriver,
   getDrivers,
   updateDriver,
-} from "../services/driverService";
-import useAuth from "../hooks/useAuth";
+} from "../../services/driverService";
+import useAuth from "../../hooks/useAuth";
 
 const emptyForm = {
   full_name: "",

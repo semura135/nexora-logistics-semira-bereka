@@ -3,8 +3,8 @@ import {
   createVehicle,
   getVehicles,
   updateVehicle,
-} from "../services/vehicleService";
-import useAuth from "../hooks/useAuth";
+} from "../../services/vehicleService";
+import useAuth from "../../hooks/useAuth";
 
 const emptyForm = {
   plate_no: "",
