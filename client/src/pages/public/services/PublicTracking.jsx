@@ -4,7 +4,7 @@ import { Search, Package, MapPin, CheckCircle2, Clock3 } from "lucide-react";
 import { trackShipment } from "../../../services/trackingService";
 import StatusBadge from "../../../components/common/StatusBadge";
 import PublicNavbar from "../../../components/common/PublicNavbar";
-import { formatDate, formatStatus } from "../../../lib/formatters";
+import { formatStatus } from "../../../lib/formatters";
 
 export default function PublicTracking() {
   const [trackingNumber, setTrackingNumber] = useState("");
@@ -36,9 +36,15 @@ export default function PublicTracking() {
 
       setShipment(result.data);
     } catch (err) {
-      setError(
-        err.message || "Unable to retrieve shipment information. Try again.",
-      );
+      if (err.status === 404) {
+        setError("Tracking number not found. Please check the number and try again.");
+      } else if (err.status === 429) {
+        setError("Too many requests. Please try again shortly.");
+      } else {
+        setError(
+          err.message || "Unable to retrieve shipment information. Try again.",
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -84,7 +90,7 @@ export default function PublicTracking() {
                 type="text"
                 value={trackingNumber}
                 onChange={(event) => setTrackingNumber(event.target.value)}
-                placeholder="Enter tracking number"
+                placeholder="NX- followed by 32 hexadecimal characters"
                 aria-label="Tracking number"
                 className="w-full min-w-0 text-sm outline-none"
                 required
@@ -164,9 +170,9 @@ export default function PublicTracking() {
                   Shipment history
                 </h3>
 
-                {shipment.history?.length ? (
+                {shipment.timeline?.length ? (
                   <div className="space-y-5">
-                    {shipment.history.map((event, index) => (
+                    {shipment.timeline.map((event, index) => (
                       <div key={event.id || index} className="flex gap-4">
                         <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700">
                           {index === 0 ? (
@@ -182,7 +188,7 @@ export default function PublicTracking() {
                           </p>
 
                           <p className="mt-1 text-sm text-slate-500">
-                            {formatDate(event.created_at || event.timestamp)}
+                            {new Date(event.changed_at).toLocaleString()}
                           </p>
                         </div>
                       </div>

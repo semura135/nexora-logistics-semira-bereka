@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Truck } from "lucide-react";
-import { getShipments, assignShipment } from "../../services/shipmentService";
-import { getDrivers } from "../../services/driverService";
-import { getVehicles } from "../../services/vehicleService";
+import { getShipments, assignShipment } from "../../../services/shipmentService";
+import { getDrivers } from "../../../services/driverService";
+import { getVehicles } from "../../../services/vehicleService";
 
 export default function AssignShipment() {
+  const [searchParams] = useSearchParams();
+  const requestedShipmentId = searchParams.get("shipmentId") || "";
   const [shipments, setShipments] = useState([]);
   const [drivers, setDrivers] = useState([]);
   const [vehicles, setVehicles] = useState([]);
@@ -22,11 +24,14 @@ export default function AssignShipment() {
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
+    let ignore = false;
+
     async function loadOptions() {
       try {
         const [shipmentResult, driverResult, vehicleResult] = await Promise.all(
           [getShipments(), getDrivers(), getVehicles()],
         );
+        if (ignore) return;
 
         const shipmentRows =
           shipmentResult.shipments ||
@@ -46,7 +51,18 @@ export default function AssignShipment() {
           vehicleResult.data ||
           [];
 
-        setShipments(shipmentRows.filter((item) => item.status === "pending"));
+        const pendingShipments = shipmentRows.filter(
+          (item) => item.status === "pending",
+        );
+        setShipments(pendingShipments);
+        setForm((current) => ({
+          ...current,
+          shipment_id: pendingShipments.some(
+            (item) => String(item.id) === requestedShipmentId,
+          )
+            ? requestedShipmentId
+            : current.shipment_id,
+        }));
 
         setDrivers(
           driverRows.filter(
@@ -59,14 +75,18 @@ export default function AssignShipment() {
           vehicleRows.filter((vehicle) => vehicle.status === "available"),
         );
       } catch (err) {
-        setError(err.message);
+        if (!ignore) setError(err.message);
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     }
 
     loadOptions();
-  }, []);
+
+    return () => {
+      ignore = true;
+    };
+  }, [requestedShipmentId]);
 
   const selectedShipment = shipments.find(
     (shipment) => String(shipment.id) === form.shipment_id,

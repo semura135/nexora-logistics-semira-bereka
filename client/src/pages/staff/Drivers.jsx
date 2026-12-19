@@ -40,22 +40,31 @@ export default function Drivers() {
   const [editingDriver, setEditingDriver] = useState(null);
   const [form, setForm] = useState(emptyForm);
 
-  async function loadDrivers() {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await getDrivers();
-      setDrivers(response.drivers || []);
-    } catch (err) {
-      setError(err.message || "Could not load drivers.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    loadDrivers();
+    let ignore = false;
+
+    async function fetchDrivers() {
+      try {
+        const response = await getDrivers();
+        if (!ignore) {
+          setDrivers(response.drivers || []);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message || "Could not load drivers.");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchDrivers();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const filteredDrivers = useMemo(() => {
@@ -133,8 +142,11 @@ export default function Drivers() {
           license_no: form.license_no.trim(),
           phone: form.phone.trim(),
           is_active: form.is_active,
-          status: form.status,
         };
+
+        if (form.status !== editingDriver.status) {
+          payload.status = form.status;
+        }
 
         const response = await updateDriver(editingDriver.id, payload);
 
@@ -409,6 +421,11 @@ export default function Drivers() {
                       onChange={handleChange}
                       className="w-full rounded-lg border border-gray-300 px-3 py-2"
                     >
+                      {form.status === "busy" && (
+                        <option value="busy" disabled>
+                          Busy (controlled by active assignment)
+                        </option>
+                      )}
                       <option value="available">Available</option>
                       <option value="inactive">Inactive</option>
                     </select>

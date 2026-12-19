@@ -2,7 +2,7 @@
 -- =========================================================
 -- NEXORA LOGISTICS MANAGEMENT SYSTEM
 -- PostgreSQL database schema
--- Based on approved Project Document Version 1.1
+-- Based on the Version 1.1 proposal
 -- =========================================================
 
 BEGIN;

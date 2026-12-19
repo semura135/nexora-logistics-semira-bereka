@@ -548,10 +548,11 @@ export const cancelShipment = async (req, res, next) => {
     }
 
     // 6. Cancel the shipment.
-    await client.query(
+    const cancelledShipmentResult = await client.query(
       `UPDATE shipments
        SET status = 'cancelled'
-       WHERE id = $1`,
+       WHERE id = $1
+       RETURNING *`,
       [shipmentId],
     );
 
@@ -569,6 +570,7 @@ export const cancelShipment = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Shipment cancelled successfully.",
+      shipment: cancelledShipmentResult.rows[0],
     });
   } catch (error) {
     if (client && transactionStarted) {

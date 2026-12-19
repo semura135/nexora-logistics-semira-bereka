@@ -41,22 +41,31 @@ export default function Vehicles() {
   const [editingVehicle, setEditingVehicle] = useState(null);
   const [form, setForm] = useState(emptyForm);
 
-  async function loadVehicles() {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await getVehicles();
-      setVehicles(response.vehicles || []);
-    } catch (err) {
-      setError(err.message || "Could not load vehicles.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    loadVehicles();
+    let ignore = false;
+
+    async function fetchVehicles() {
+      try {
+        const response = await getVehicles();
+        if (!ignore) {
+          setVehicles(response.vehicles || []);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message || "Could not load vehicles.");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchVehicles();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const filteredVehicles = useMemo(() => {
@@ -126,11 +135,14 @@ export default function Vehicles() {
       plate_no: form.plate_no.trim(),
       type: form.type.trim() || null,
       capacity_kg: form.capacity_kg ? Number(form.capacity_kg) : null,
-      status: form.status,
     };
 
     try {
       if (editingVehicle) {
+        if (form.status !== editingVehicle.status) {
+          payload.status = form.status;
+        }
+
         const response = await updateVehicle(editingVehicle.id, payload);
 
         setVehicles((current) =>
@@ -141,7 +153,10 @@ export default function Vehicles() {
 
         setSuccess("Vehicle updated successfully.");
       } else {
-        const response = await createVehicle(payload);
+        const response = await createVehicle({
+          ...payload,
+          status: form.status,
+        });
 
         setVehicles((current) => [response.vehicle, ...current]);
 
@@ -354,6 +369,11 @@ export default function Vehicles() {
                   onChange={handleChange}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2"
                 >
+                  {form.status === "in_use" && (
+                    <option value="in_use" disabled>
+                      In use (controlled by active assignment)
+                    </option>
+                  )}
                   <option value="available">Available</option>
                   <option value="unavailable">Unavailable</option>
                 </select>

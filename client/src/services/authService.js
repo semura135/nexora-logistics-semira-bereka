@@ -6,3 +6,9 @@ export function loginUser(credentials) {
     body: JSON.stringify(credentials),
   });
 }
+
+export function logoutUser() {
+  return apiRequest("/api/auth/logout", {
+    method: "POST",
+  });
+}

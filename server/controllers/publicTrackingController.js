@@ -16,7 +16,6 @@ export const trackShipment = async (req, res, next) => {
           s.origin,
           s.destination,
           s.status,
-          s.created_at,
           h.status AS history_status,
           h.changed_at
        FROM shipments s
@@ -30,7 +29,7 @@ export const trackShipment = async (req, res, next) => {
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Shipment not found. Please check your tracking number.",
+        message: "Tracking number not found.",
       });
     }
 
@@ -50,7 +49,6 @@ export const trackShipment = async (req, res, next) => {
         origin: shipment.origin,
         destination: shipment.destination,
         status: shipment.status,
-        created_at: shipment.created_at,
         timeline,
       },
     });

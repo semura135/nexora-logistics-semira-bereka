@@ -5,6 +5,21 @@ import pool from "../config/db.js";
 // A Driver can only see shipments assigned to their own Driver profile.
 export const getMyShipments = async (req, res, next) => {
   try {
+    const driverResult = await pool.query(
+      `SELECT u.full_name, d.license_no
+       FROM drivers d
+       JOIN users u ON u.id = d.user_id
+       WHERE d.user_id = $1`,
+      [req.user.id],
+    );
+
+    if (driverResult.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Driver profile not found.",
+      });
+    }
+
     const result = await pool.query(
       `SELECT
          s.id,
@@ -31,6 +46,7 @@ export const getMyShipments = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       count: result.rows.length,
+      driver: driverResult.rows[0],
       shipments: result.rows,
     });
   } catch (error) {
@@ -114,13 +130,13 @@ export const updateDriverShipmentStatus = async (req, res, next) => {
 
     if (!transitions[shipment.status]?.includes(status)) {
       await client.query("ROLLBACK");
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
         message: `Cannot change shipment status from ${shipment.status} to ${status}.`,
       });
     }
 
-    // Find and lock the active assignment.
+    // Lock assigned resources before the assignment, matching other workflows.
     const assignmentResult = await client.query(
       `SELECT
          a.id,
@@ -130,8 +146,7 @@ export const updateDriverShipmentStatus = async (req, res, next) => {
        FROM assignments a
        JOIN drivers d ON d.id = a.driver_id
        WHERE a.shipment_id = $1
-         AND a.is_active = TRUE
-       FOR UPDATE OF a`,
+         AND a.is_active = TRUE`,
       [shipmentId],
     );
 
@@ -150,6 +165,66 @@ export const updateDriverShipmentStatus = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         message: "You are not assigned to this shipment.",
+      });
+    }
+
+    const vehicleResult = await client.query(
+      `SELECT id
+       FROM vehicles
+       WHERE id = $1
+       FOR UPDATE`,
+      [assignment.vehicle_id],
+    );
+
+    const userResult = await client.query(
+      `SELECT id, is_active
+       FROM users
+       WHERE id = $1
+       FOR UPDATE`,
+      [req.user.id],
+    );
+
+    const driverResult = await client.query(
+      `SELECT id, user_id
+       FROM drivers
+       WHERE id = $1
+       FOR UPDATE`,
+      [assignment.driver_id],
+    );
+
+    if (
+      vehicleResult.rowCount === 0 ||
+      userResult.rowCount === 0 ||
+      driverResult.rowCount === 0 ||
+      !userResult.rows[0].is_active ||
+      driverResult.rows[0].user_id !== req.user.id
+    ) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        success: false,
+        message: "The active driver assignment is no longer valid.",
+      });
+    }
+
+    const lockedAssignmentResult = await client.query(
+      `SELECT id, driver_id, vehicle_id
+       FROM assignments
+       WHERE id = $1
+         AND shipment_id = $2
+         AND is_active = TRUE
+       FOR UPDATE`,
+      [assignment.id, shipmentId],
+    );
+
+    if (
+      lockedAssignmentResult.rowCount === 0 ||
+      lockedAssignmentResult.rows[0].driver_id !== assignment.driver_id ||
+      lockedAssignmentResult.rows[0].vehicle_id !== assignment.vehicle_id
+    ) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        success: false,
+        message: "The active driver assignment changed. Refresh and try again.",
       });
     }
 

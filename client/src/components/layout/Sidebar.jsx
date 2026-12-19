@@ -46,8 +46,8 @@ export default function Sidebar() {
           : [];
 
   return (
-    <aside className="flex min-h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
-      <div className="flex h-20 items-center gap-3 border-b border-slate-100 px-6">
+    <aside className="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white md:min-h-screen md:w-64 md:border-b-0 md:border-r">
+      <div className="flex h-16 items-center gap-3 border-b border-slate-100 px-4 md:h-20 md:px-6">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white">
           <Package size={22} />
         </div>
@@ -56,19 +56,19 @@ export default function Sidebar() {
         </span>
       </div>
 
-      <div className="px-4 py-6">
-        <p className="mb-3 px-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+      <div className="min-w-0 px-3 py-3 md:px-4 md:py-6">
+        <p className="mb-3 hidden px-3 text-xs font-bold uppercase tracking-wider text-slate-400 md:block">
           Workspace
         </p>
 
-        <nav className="space-y-1">
+        <nav className="flex gap-1 overflow-x-auto md:block md:space-y-1">
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === "/shipments"}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold transition ${
+                `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold transition md:w-full md:gap-3 md:py-3 ${
                   isActive
                     ? "bg-blue-50 text-blue-700"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -82,8 +82,8 @@ export default function Sidebar() {
         </nav>
       </div>
 
-      <div className="mt-auto border-t border-slate-100 p-4">
-        <div className="mb-4 px-2">
+      <div className="flex items-center justify-between gap-3 border-t border-slate-100 p-3 md:mt-auto md:block md:p-4">
+        <div className="min-w-0 md:mb-4 md:px-2">
           <p className="truncate text-sm font-bold text-slate-800">
             {user?.full_name || user?.fullName || "User"}
           </p>
@@ -92,7 +92,7 @@ export default function Sidebar() {
 
         <button
           onClick={logout}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-600 hover:bg-red-50 hover:text-red-700"
+          className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-red-50 hover:text-red-700 md:w-full md:gap-3 md:py-3"
         >
           <LogOut size={18} />
           Sign out

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Truck, RefreshCw } from "lucide-react";
 import {
   getMyShipments,
@@ -12,7 +12,21 @@ const nextStatuses = {
   in_transit: ["delivered", "failed"],
 };
 
+const workflowStatuses = ["picked_up", "in_transit", "delivered", "failed"];
+
+async function fetchDriverDashboardData() {
+  const result = await getMyShipments();
+
+  return {
+    driver: result.driver,
+    shipments:
+      result.shipments || result.data?.shipments || result.data || [],
+  };
+}
+
 export default function DriverDashboard() {
+  const isMountedRef = useRef(true);
+  const [driver, setDriver] = useState(null);
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -21,24 +35,56 @@ export default function DriverDashboard() {
   const [failureNote, setFailureNote] = useState("");
 
   const load = async () => {
+    if (!isMountedRef.current) return;
+
     setLoading(true);
     setError("");
 
     try {
-      const result = await getMyShipments();
+      const data = await fetchDriverDashboardData();
+      if (!isMountedRef.current) return;
 
-      setShipments(
-        result.shipments || result.data?.shipments || result.data || [],
-      );
+      setDriver(data.driver);
+      setShipments(data.shipments);
     } catch (err) {
-      setError(err.message);
+      if (isMountedRef.current) {
+        setError(err.message);
+      }
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    load();
+    isMountedRef.current = true;
+    let ignore = false;
+
+    async function fetchInitialData() {
+      try {
+        const data = await fetchDriverDashboardData();
+        if (!ignore) {
+          setDriver(data.driver);
+          setShipments(data.shipments);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message);
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchInitialData();
+
+    return () => {
+      ignore = true;
+      isMountedRef.current = false;
+    };
   }, []);
 
   const updateStatus = async (shipment, status) => {
@@ -89,6 +135,11 @@ export default function DriverDashboard() {
           <p className="mt-2 text-slate-500">
             Review your assigned shipments and update delivery progress.
           </p>
+          {driver && (
+            <p className="mt-2 text-sm text-slate-600">
+              {driver.full_name} · License: {driver.license_no}
+            </p>
+          )}
         </div>
 
         <button
@@ -129,7 +180,7 @@ export default function DriverDashboard() {
               className="rounded-xl border border-slate-200 bg-white p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="font-bold text-slate-900">
+                <p className="break-all font-bold text-slate-900">
                   {shipment.tracking_number}
                 </p>
 
@@ -156,6 +207,14 @@ export default function DriverDashboard() {
                     {shipment.destination}
                   </p>
                 </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase text-slate-400">
+                    Receiver
+                  </p>
+                  <p className="mt-1 font-semibold text-slate-800">
+                    {shipment.receiver_name}
+                  </p>
+                </div>
               </div>
 
               <div className="mb-5 rounded-lg bg-slate-50 p-3">
@@ -169,26 +228,33 @@ export default function DriverDashboard() {
               </div>
 
               <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-5">
-                {(nextStatuses[shipment.status] || []).map((status) => (
-                  <button
-                    key={status}
-                    disabled={busyId === shipment.id}
-                    onClick={() =>
-                      status === "failed"
-                        ? openFailureForm(shipment.id)
-                        : updateStatus(shipment, status)
-                    }
-                    className={`rounded-lg px-4 py-2.5 text-sm font-bold disabled:opacity-50 ${
-                      status === "failed"
-                        ? "border border-red-200 text-red-700 hover:bg-red-50"
-                        : "bg-blue-700 text-white hover:bg-blue-800"
-                    }`}
-                  >
-                    {busyId === shipment.id
-                      ? "Updating..."
-                      : `Mark ${status.replaceAll("_", " ")}`}
-                  </button>
-                ))}
+                {workflowStatuses.map((status) => {
+                  const isNextStatus =
+                    nextStatuses[shipment.status]?.includes(status) ?? false;
+
+                  return (
+                    <button
+                      key={status}
+                      disabled={!isNextStatus || busyId === shipment.id}
+                      onClick={() =>
+                        status === "failed"
+                          ? openFailureForm(shipment.id)
+                          : updateStatus(shipment, status)
+                      }
+                      className={`rounded-lg px-4 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
+                        status === "failed"
+                          ? "border border-red-200 text-red-700 enabled:hover:bg-red-50"
+                          : "bg-blue-700 text-white enabled:hover:bg-blue-800"
+                      }`}
+                    >
+                      {busyId === shipment.id && isNextStatus
+                        ? "Updating..."
+                        : `Mark ${status
+                            .replaceAll("_", " ")
+                            .replace(/\b\w/g, (letter) => letter.toUpperCase())}`}
+                    </button>
+                  );
+                })}
               </div>
 
               {failureShipmentId === shipment.id && (

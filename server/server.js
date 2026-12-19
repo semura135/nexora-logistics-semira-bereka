@@ -10,6 +10,7 @@ import shipmentRoutes from "./routes/shipmentRoutes.js";
 import driverWorkflowRoutes from "./routes/driverWorkflowRoutes.js";
 import publicTrackingRoutes from "./routes/publicTrackingRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import authMiddleware from "./middleware/authMiddleware.js";
 
 dotenv.config({ path: "../.env" });
 
@@ -41,11 +42,12 @@ app.use("/api/drivers", driverRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/shipments", shipmentRoutes);
 app.use("/api/driver", driverWorkflowRoutes);
+app.use("/api/track", publicTrackingRoutes);
 app.use("/api/public/track", publicTrackingRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 
 // Health check
-app.get("/api/health", (req, res) => {
+app.get("/api/health", authMiddleware, (req, res) => {
   res.status(200).json({
     success: true,
     message: "Nexora Logistics API is running",

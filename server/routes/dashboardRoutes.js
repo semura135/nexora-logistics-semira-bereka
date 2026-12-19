@@ -7,6 +7,7 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
+router.get("/", authorizeRoles("admin", "staff"), getDashboardSummary);
 router.get("/summary", authorizeRoles("admin", "staff"), getDashboardSummary);
 
 export default router;

@@ -26,7 +26,11 @@ export default function Login() {
       login(response.token, response.user);
       navigate(response.user.role === "driver" ? "/driver" : "/dashboard");
     } catch (err) {
-      setError(err.message);
+      setError(
+        err.status === 429
+          ? "Too many attempts. Try again later."
+          : err.message,
+      );
     } finally {
       setLoading(false);
     }
@@ -131,6 +135,14 @@ export default function Login() {
               className="font-semibold text-blue-700 hover:underline"
             >
               Back to public website
+            </Link>
+          </p>
+          <p className="mt-3 text-center text-sm text-slate-500">
+            <Link
+              to="/track"
+              className="font-semibold text-blue-700 hover:underline"
+            >
+              Track a shipment (public page) →
             </Link>
           </p>
         </form>

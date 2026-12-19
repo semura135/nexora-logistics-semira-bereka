@@ -10,13 +10,13 @@ import Login from "../pages/other/Login";
 import Dashboard from "../pages/staff/Dashboard";
 import Shipments from "../pages/staff/Shipments";
 import CreateShipment from "../pages/staff/CreateShipment";
-import AssignShipment from "../pages/staff/AssignShipment";
-import DriverDashboard from "../pages/staff/DriverDashboard";
+import AssignShipment from "../pages/staff/dispatcher/AssignShipment";
+import DriverDashboard from "../pages/driver/DriverDashboard";
 import PublicTracking from "../pages/public/services/PublicTracking";
 import NotFound from "../pages/other/NotFound";
 import Drivers from "../pages/staff/Drivers";
 import Vehicles from "../pages/staff/Vehicles";
-import Users from "../pages/staff/Users";
+import Users from "../pages/staff/admin/Users";
 
 export default function AppRoutes() {
   return (

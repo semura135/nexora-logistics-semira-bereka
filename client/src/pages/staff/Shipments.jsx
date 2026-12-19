@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Search, RefreshCw, Eye, Pencil, X } from "lucide-react";
 import {
@@ -8,6 +8,7 @@ import {
 } from "../../services/shipmentService";
 import StatusBadge from "../../components/common/StatusBadge";
 import { formatDate } from "../../lib/formatters";
+import useAuth from "../../hooks/useAuth";
 
 const statuses = [
   "pending",
@@ -39,7 +40,18 @@ const editableFields = [
   { name: "destination", label: "Destination" },
 ];
 
+async function fetchShipmentRows() {
+  const result = await getShipments();
+  const data =
+    result.shipments || result.data?.shipments || result.data || [];
+
+  return Array.isArray(data) ? data : [];
+}
+
 export default function Shipments() {
+  const { user } = useAuth();
+  const canAssign = user?.role === "staff";
+  const isMountedRef = useRef(true);
   const [shipments, setShipments] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -51,24 +63,54 @@ export default function Shipments() {
   const [saving, setSaving] = useState(false);
 
   const loadShipments = async () => {
+    if (!isMountedRef.current) return;
+
     setLoading(true);
     setError("");
 
     try {
-      const result = await getShipments();
-      const data =
-        result.shipments || result.data?.shipments || result.data || [];
+      const rows = await fetchShipmentRows();
+      if (!isMountedRef.current) return;
 
-      setShipments(Array.isArray(data) ? data : []);
+      setShipments(rows);
     } catch (err) {
-      setError(err.message || "Unable to load shipments.");
+      if (isMountedRef.current) {
+        setError(err.message || "Unable to load shipments.");
+      }
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadShipments();
+    isMountedRef.current = true;
+    let ignore = false;
+
+    async function fetchInitialShipments() {
+      try {
+        const shipments = await fetchShipmentRows();
+        if (!ignore) {
+          setShipments(shipments);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message || "Unable to load shipments.");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchInitialShipments();
+
+    return () => {
+      ignore = true;
+      isMountedRef.current = false;
+    };
   }, []);
 
   const openDetails = (shipment) => {
@@ -240,11 +282,12 @@ export default function Shipments() {
       )}
 
       <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full min-w-[850px] text-left text-sm">
+        <table className="w-full min-w-[1000px] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
             <tr>
               <th className="px-5 py-4">Tracking number</th>
-              <th className="px-5 py-4">Route</th>
+              <th className="px-5 py-4">Receiver</th>
+              <th className="px-5 py-4">Destination</th>
               <th className="px-5 py-4">Created</th>
               <th className="px-5 py-4">Status</th>
               <th className="px-5 py-4">Actions</th>
@@ -255,7 +298,7 @@ export default function Shipments() {
             {loading ? (
               <tr>
                 <td
-                  colSpan="5"
+                  colSpan="6"
                   className="px-5 py-10 text-center text-slate-500"
                 >
                   Loading shipments...
@@ -264,7 +307,7 @@ export default function Shipments() {
             ) : filtered.length === 0 ? (
               <tr>
                 <td
-                  colSpan="5"
+                  colSpan="6"
                   className="px-5 py-10 text-center text-slate-500"
                 >
                   No shipments found.
@@ -278,7 +321,11 @@ export default function Shipments() {
                   </td>
 
                   <td className="px-5 py-4 text-slate-600">
-                    {item.origin} → {item.destination}
+                    {item.receiver_name}
+                  </td>
+
+                  <td className="px-5 py-4 text-slate-600">
+                    {item.destination}
                   </td>
 
                   <td className="px-5 py-4 text-slate-600">
@@ -306,6 +353,15 @@ export default function Shipments() {
                       >
                         <Pencil size={18} />
                       </button>
+
+                      {canAssign && item.status === "pending" && (
+                        <Link
+                          to={`/assignments?shipmentId=${item.id}`}
+                          className="font-semibold text-blue-700 hover:underline"
+                        >
+                          Assign
+                        </Link>
+                      )}
 
                       {["pending", "assigned"].includes(item.status) && (
                         <button

@@ -1,7 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
-import { getUsers, createUser, updateUser } from "../../services/userService";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getUsers, createUser, updateUser } from "../../../services/userService";
+
+async function fetchUserRows() {
+  const response = await getUsers();
+  return response.users || [];
+}
 
 export default function Users() {
+  const isMountedRef = useRef(true);
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -21,21 +27,54 @@ export default function Users() {
   const [form, setForm] = useState(emptyForm);
 
   async function loadUsers() {
+    if (!isMountedRef.current) return;
+
     try {
       setLoading(true);
       setError("");
 
-      const response = await getUsers();
-      setUsers(response.users || []);
+      const rows = await fetchUserRows();
+      if (!isMountedRef.current) return;
+
+      setUsers(rows);
     } catch (err) {
-      setError(err.message || "Failed to load users.");
+      if (isMountedRef.current) {
+        setError(err.message || "Failed to load users.");
+      }
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   }
 
   useEffect(() => {
-    loadUsers();
+    isMountedRef.current = true;
+    let ignore = false;
+
+    async function fetchInitialUsers() {
+      try {
+        const rows = await fetchUserRows();
+        if (!ignore) {
+          setUsers(rows);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message || "Failed to load users.");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchInitialUsers();
+
+    return () => {
+      ignore = true;
+      isMountedRef.current = false;
+    };
   }, []);
 
   const filteredUsers = useMemo(() => {
@@ -315,12 +354,14 @@ export default function Users() {
 
                     <td className="px-5 py-4">
                       <div className="flex gap-3">
-                        <button
-                          onClick={() => openEditForm(user)}
-                          className="font-medium text-blue-600 hover:text-blue-800"
-                        >
-                          Edit
-                        </button>
+                        {user.role !== "driver" && (
+                          <button
+                            onClick={() => openEditForm(user)}
+                            className="font-medium text-blue-600 hover:text-blue-800"
+                          >
+                            Edit
+                          </button>
+                        )}
 
                         <button
                           onClick={() => toggleAccount(user)}
