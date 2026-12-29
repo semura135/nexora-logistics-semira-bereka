@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Truck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardCheck, Truck, User } from "lucide-react";
 import { getShipments, assignShipment } from "../../../services/shipmentService";
 import { getDrivers } from "../../../services/driverService";
 import { getVehicles } from "../../../services/vehicleService";
+import Button from "../../../components/ui/Button";
+import { InlineAlert, PageHeader } from "../../../components/ui/Feedback";
+import { FormField, selectClass } from "../../../components/ui/FormField";
+import useDocumentTitle from "../../../hooks/useDocumentTitle";
 
 export default function AssignShipment() {
+  useDocumentTitle("Dispatch Assignments");
   const [searchParams] = useSearchParams();
   const requestedShipmentId = searchParams.get("shipmentId") || "";
+
   const [shipments, setShipments] = useState([]);
   const [drivers, setDrivers] = useState([]);
   const [vehicles, setVehicles] = useState([]);
@@ -38,13 +44,11 @@ export default function AssignShipment() {
           shipmentResult.data?.shipments ||
           shipmentResult.data ||
           [];
-
         const driverRows =
           driverResult.drivers ||
           driverResult.data?.drivers ||
           driverResult.data ||
           [];
-
         const vehicleRows =
           vehicleResult.vehicles ||
           vehicleResult.data?.vehicles ||
@@ -75,13 +79,13 @@ export default function AssignShipment() {
           vehicleRows.filter((vehicle) => vehicle.status === "available"),
         );
       } catch (err) {
-        if (!ignore) setError(err.message);
+        if (!ignore) setError(err.message || "Unable to load assignment options.");
       } finally {
         if (!ignore) setLoading(false);
       }
     }
 
-    loadOptions();
+    void loadOptions();
 
     return () => {
       ignore = true;
@@ -90,6 +94,9 @@ export default function AssignShipment() {
 
   const selectedShipment = shipments.find(
     (shipment) => String(shipment.id) === form.shipment_id,
+  );
+  const selectedDriver = drivers.find(
+    (driver) => String(driver.id) === form.driver_id,
   );
 
   const eligibleVehicles = useMemo(() => {
@@ -109,6 +116,26 @@ export default function AssignShipment() {
     });
   }, [vehicles, selectedShipment]);
 
+  const selectedVehicle = eligibleVehicles.find(
+    (vehicle) => String(vehicle.id) === form.vehicle_id,
+  );
+
+  const hasCapacityComparison =
+    selectedShipment?.weight_kg != null &&
+    selectedVehicle?.capacity_kg != null &&
+    Number(selectedVehicle.capacity_kg) > 0;
+
+  const capacityPercent = hasCapacityComparison
+    ? Math.min(
+        100,
+        Math.round(
+          (Number(selectedShipment.weight_kg) /
+            Number(selectedVehicle.capacity_kg)) *
+            100,
+        ),
+      )
+    : 0;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -121,16 +148,16 @@ export default function AssignShipment() {
         vehicle_id: Number(form.vehicle_id),
       });
 
-      setSuccess("Shipment assigned successfully.");
+      setSuccess(
+        `Assigned ${selectedShipment?.tracking_number || "shipment"} successfully.`,
+      );
 
       setShipments((current) =>
         current.filter((item) => String(item.id) !== form.shipment_id),
       );
-
       setDrivers((current) =>
         current.filter((driver) => String(driver.id) !== form.driver_id),
       );
-
       setVehicles((current) =>
         current.filter((vehicle) => String(vehicle.id) !== form.vehicle_id),
       );
@@ -141,167 +168,268 @@ export default function AssignShipment() {
         vehicle_id: "",
       });
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to assign shipment.");
     } finally {
       setSaving(false);
     }
   };
 
-  const selectClass =
-    "h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-600";
-
   if (loading) {
-    return <p className="text-slate-500">Loading assignment options...</p>;
+    return (
+      <div className="space-y-5" aria-busy="true">
+        <div className="h-14 w-64 animate-pulse rounded-lg bg-slate-200/70" />
+        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="h-80 animate-pulse rounded-lg border border-slate-200 bg-white" />
+          <div className="h-80 animate-pulse rounded-lg border border-slate-200 bg-white" />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <Link
         to="/shipments"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-blue-700"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900"
       >
-        <ArrowLeft size={17} />
+        <ArrowLeft size={15} />
         Back to shipments
       </Link>
 
-      <div className="mt-5">
-        <p className="text-sm font-medium text-slate-500">
-          Delivery coordination
-        </p>
+      <PageHeader
+        title="Dispatch assignments"
+        description="Link one pending shipment with an available driver and suitable vehicle."
+      />
 
-        <h1 className="mt-1 text-3xl font-extrabold text-slate-900">
-          Assign shipment
-        </h1>
+      {error && (
+        <InlineAlert tone="error" className="mt-5">
+          {error}
+        </InlineAlert>
+      )}
 
-        <p className="mt-2 text-slate-500">
-          Select a pending shipment, available driver, and suitable vehicle.
-        </p>
-      </div>
+      {success && (
+        <InlineAlert tone="success" className="mt-5">
+          {success}
+        </InlineAlert>
+      )}
 
-      <form
-        onSubmit={handleSubmit}
-        className="mt-7 rounded-xl border border-slate-200 bg-white p-6 md:p-8"
-      >
-        {error && (
-          <p className="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-
-        {success && (
-          <p className="mb-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
-            {success}
-          </p>
-        )}
-
-        <div className="mb-6 flex items-center gap-3 rounded-lg bg-blue-50 p-4 text-blue-800">
-          <Truck size={22} />
-          <p className="text-sm font-medium">
-            An assignment connects one shipment with one driver and vehicle.
-          </p>
-        </div>
-
-        <label className="mb-5 block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Shipment
-          </span>
-
-          <select
-            required
-            value={form.shipment_id}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                shipment_id: e.target.value,
-                vehicle_id: "",
-              })
-            }
-            className={selectClass}
-          >
-            <option value="">Select a pending shipment</option>
-
-            {shipments.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.tracking_number} | {item.origin} to {item.destination}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="mb-5 block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Driver
-          </span>
-
-          <select
-            required
-            value={form.driver_id}
-            onChange={(e) => setForm({ ...form, driver_id: e.target.value })}
-            className={selectClass}
-          >
-            <option value="">Select an available driver</option>
-
-            {drivers.map((driver) => (
-              <option key={driver.id} value={driver.id}>
-                {driver.full_name} | {driver.phone}
-              </option>
-            ))}
-          </select>
-
-          {!drivers.length && (
-            <span className="mt-2 block text-sm text-amber-700">
-              No active available drivers.
-            </span>
-          )}
-        </label>
-
-        <label className="mb-7 block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Vehicle
-          </span>
-
-          <select
-            required
-            value={form.vehicle_id}
-            onChange={(e) => setForm({ ...form, vehicle_id: e.target.value })}
-            className={selectClass}
-          >
-            <option value="">Select an available vehicle</option>
-
-            {eligibleVehicles.map((vehicle) => (
-              <option key={vehicle.id} value={vehicle.id}>
-                {vehicle.plate_no} | {vehicle.type || "Vehicle"} |
-                {vehicle.capacity_kg == null
-                  ? " Capacity not specified"
-                  : ` ${vehicle.capacity_kg} kg`}
-              </option>
-            ))}
-          </select>
-
-          {selectedShipment && !eligibleVehicles.length && (
-            <span className="mt-2 block text-sm text-amber-700">
-              No available vehicle has sufficient known capacity for this
-              shipment.
-            </span>
-          )}
-        </label>
-
-        <button
-          type="submit"
-          disabled={
-            saving || !form.shipment_id || !form.driver_id || !form.vehicle_id
-          }
-          className="w-full rounded-lg bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 disabled:opacity-50"
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5 rounded-lg border border-slate-200 bg-white p-6"
         >
-          {saving ? "Assigning..." : "Confirm assignment"}
-        </button>
+          <FormField
+            label="Pending shipment"
+            required
+            hint={
+              shipments.length === 0
+                ? "No pending shipments available to assign."
+                : `${shipments.length} pending shipment${shipments.length === 1 ? "" : "s"} awaiting dispatch.`
+            }
+          >
+            {(id) => (
+              <select
+                id={id}
+                required
+                value={form.shipment_id}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    shipment_id: e.target.value,
+                    vehicle_id: "",
+                  })
+                }
+                className={selectClass}
+              >
+                <option value="">Select a pending shipment</option>
+                {shipments.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.tracking_number} — {item.origin} to {item.destination}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
 
-        {!shipments.length && (
-          <p className="mt-3 text-center text-sm text-slate-500">
-            There are no pending shipments to assign.
-          </p>
-        )}
-      </form>
+          <FormField
+            label="Available driver"
+            required
+            hint={
+              !drivers.length
+                ? "No active available drivers right now."
+                : `${drivers.length} active driver${drivers.length === 1 ? "" : "s"} ready.`
+            }
+          >
+            {(id) => (
+              <select
+                id={id}
+                required
+                value={form.driver_id}
+                onChange={(e) =>
+                  setForm({ ...form, driver_id: e.target.value })
+                }
+                className={selectClass}
+              >
+                <option value="">Select an available driver</option>
+                {drivers.map((driver) => (
+                  <option key={driver.id} value={driver.id}>
+                    {driver.full_name} — {driver.phone}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+
+          <FormField
+            label="Eligible vehicle"
+            required
+            hint={
+              selectedShipment && !eligibleVehicles.length
+                ? "No available vehicle has sufficient known capacity for this shipment."
+                : "Filtered automatically when shipment weight and vehicle capacity are both recorded."
+            }
+          >
+            {(id) => (
+              <select
+                id={id}
+                required
+                value={form.vehicle_id}
+                onChange={(e) =>
+                  setForm({ ...form, vehicle_id: e.target.value })
+                }
+                className={selectClass}
+              >
+                <option value="">Select an available vehicle</option>
+                {eligibleVehicles.map((vehicle) => (
+                  <option key={vehicle.id} value={vehicle.id}>
+                    {vehicle.plate_no} — {vehicle.type || "Vehicle"} (
+                    {vehicle.capacity_kg == null
+                      ? "capacity unspecified"
+                      : `${Number(vehicle.capacity_kg).toLocaleString()} kg`}
+                    )
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+
+          <div className="border-t border-slate-100 pt-5">
+            <Button
+              type="submit"
+              size="lg"
+              loading={saving}
+              disabled={
+                !form.shipment_id || !form.driver_id || !form.vehicle_id
+              }
+              className="w-full"
+            >
+              {saving ? "Assigning..." : "Confirm assignment"}
+            </Button>
+          </div>
+        </form>
+
+        {/* Live assignment summary */}
+        <aside className="rounded-lg border border-slate-200 bg-white p-6 lg:sticky lg:top-24">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-4">
+            <ClipboardCheck size={17} className="text-blue-700" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-slate-900">
+              Assignment summary
+            </h2>
+          </div>
+
+          <div className="mt-5 space-y-5 text-sm">
+            <div>
+              <p className="text-xs font-medium text-slate-500">Shipment</p>
+              {selectedShipment ? (
+                <div className="mt-1">
+                  <p className="font-mono text-[13px] font-semibold text-slate-900">
+                    {selectedShipment.tracking_number}
+                  </p>
+                  <p className="mt-0.5 text-slate-600">
+                    {selectedShipment.origin} → {selectedShipment.destination}
+                  </p>
+                  <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+                    Weight:{" "}
+                    {selectedShipment.weight_kg != null
+                      ? `${Number(selectedShipment.weight_kg).toLocaleString()} kg`
+                      : "Not specified"}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-1 text-slate-400">Not selected</p>
+              )}
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                <User size={13} aria-hidden="true" />
+                Driver
+              </p>
+              {selectedDriver ? (
+                <div className="mt-1">
+                  <p className="font-semibold text-slate-900">
+                    {selectedDriver.full_name}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {selectedDriver.phone} · License {selectedDriver.license_no}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-1 text-slate-400">Not selected</p>
+              )}
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                <Truck size={13} aria-hidden="true" />
+                Vehicle
+              </p>
+              {selectedVehicle ? (
+                <div className="mt-1">
+                  <p className="font-mono text-[13px] font-semibold text-slate-900">
+                    {selectedVehicle.plate_no}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {selectedVehicle.type || "Vehicle"} ·{" "}
+                    {selectedVehicle.capacity_kg != null
+                      ? `${Number(selectedVehicle.capacity_kg).toLocaleString()} kg capacity`
+                      : "Capacity not specified"}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-1 text-slate-400">Not selected</p>
+              )}
+            </div>
+
+            {hasCapacityComparison && (
+              <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3.5">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-emerald-800">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                    Load capacity fit
+                  </span>
+                  <span className="tabular-nums">{capacityPercent}%</span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-emerald-100">
+                  <div
+                    className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                    style={{ width: `${capacityPercent}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-xs tabular-nums text-emerald-700">
+                  {Number(selectedShipment.weight_kg).toLocaleString()} kg of{" "}
+                  {Number(selectedVehicle.capacity_kg).toLocaleString()} kg
+                </p>
+              </div>
+            )}
+
+            <p className="border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">
+              Confirming commits the shipment, driver, and vehicle together in
+              one transaction. All three statuses update immediately.
+            </p>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

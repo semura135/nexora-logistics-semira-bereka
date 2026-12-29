@@ -1,12 +1,34 @@
 import { useState } from "react";
-import { Search, Package, MapPin, CheckCircle2, Clock3 } from "lucide-react";
+import { Link } from "react-router-dom";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock3,
+  MapPin,
+  Package,
+  Search,
+  XCircle,
+} from "lucide-react";
 
 import { trackShipment } from "../../../services/trackingService";
 import StatusBadge from "../../../components/common/StatusBadge";
 import PublicNavbar from "../../../components/common/PublicNavbar";
+import PublicFooter from "../../../components/common/PublicFooter";
+import Button from "../../../components/ui/Button";
+import { InlineAlert } from "../../../components/ui/Feedback";
 import { formatStatus } from "../../../lib/formatters";
+import useDocumentTitle from "../../../hooks/useDocumentTitle";
+
+const MILESTONES = [
+  { key: "pending", label: "Pending" },
+  { key: "assigned", label: "Assigned" },
+  { key: "picked_up", label: "Picked Up" },
+  { key: "in_transit", label: "In Transit" },
+  { key: "delivered", label: "Delivered" },
+];
 
 export default function PublicTracking() {
+  useDocumentTitle("Track Shipment");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [shipment, setShipment] = useState(null);
   const [error, setError] = useState("");
@@ -37,9 +59,11 @@ export default function PublicTracking() {
       setShipment(result.data);
     } catch (err) {
       if (err.status === 404) {
-        setError("Tracking number not found. Please check the number and try again.");
+        setError(
+          "Tracking number not found. Check the full NX- code and try again.",
+        );
       } else if (err.status === 429) {
-        setError("Too many requests. Please try again shortly.");
+        setError("Too many requests. Please wait a moment and try again.");
       } else {
         setError(
           err.message || "Unable to retrieve shipment information. Try again.",
@@ -50,152 +74,183 @@ export default function PublicTracking() {
     }
   };
 
+  const currentStageIndex = shipment
+    ? MILESTONES.findIndex((m) => m.key === shipment.status)
+    : -1;
+  const isTerminalIssue =
+    shipment && ["cancelled", "failed"].includes(shipment.status);
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      <PublicNavbar />
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      <div className="relative bg-slate-950">
+        <PublicNavbar />
+        <div className="mx-auto max-w-3xl px-5 pb-12 pt-28 text-center text-white sm:px-6 lg:pt-32">
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Track your shipment
+          </h1>
+          <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-300 sm:text-base">
+            Enter your tracking reference to view the current recorded status
+            and chronological timeline. No account required.
+          </p>
+        </div>
+      </div>
 
-      {/* Dark navigation background */}
-      <div className="h-24 bg-slate-950" />
-
-      <main className="px-5 py-16">
+      <main className="flex-1 px-5 py-10 sm:px-6 sm:py-12">
         <div className="mx-auto max-w-3xl">
-          {/* Page introduction */}
-          <div className="text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-700 text-white shadow-lg shadow-blue-700/20">
-              <Package size={27} />
-            </div>
-
-            <p className="mt-6 text-sm font-bold uppercase tracking-widest text-blue-700">
-              Shipment tracking
-            </p>
-
-            <h1 className="mt-3 text-4xl font-extrabold text-slate-900">
-              Track your shipment
-            </h1>
-
-            <p className="mt-3 text-slate-500">
-              Enter your tracking number to check the latest delivery status.
-            </p>
-          </div>
-
-          {/* Tracking form */}
           <form
             onSubmit={handleSubmit}
-            className="mt-9 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row"
+            className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center"
           >
-            <div className="flex h-12 flex-1 items-center gap-3 px-3">
-              <Search size={20} className="shrink-0 text-slate-400" />
-
+            <div className="flex h-11 flex-1 items-center gap-2.5 px-2.5">
+              <Search size={18} className="shrink-0 text-slate-400" aria-hidden="true" />
               <input
                 type="text"
                 value={trackingNumber}
                 onChange={(event) => setTrackingNumber(event.target.value)}
-                placeholder="NX- followed by 32 hexadecimal characters"
+                placeholder="NX- followed by 32 hex characters"
                 aria-label="Tracking number"
-                className="w-full min-w-0 text-sm outline-none"
+                className="w-full min-w-0 bg-transparent font-mono text-sm text-slate-900 outline-none placeholder:font-sans placeholder:text-slate-400"
                 required
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="h-12 rounded-lg bg-blue-700 px-7 font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <Button type="submit" size="lg" loading={loading}>
               {loading ? "Searching..." : "Track shipment"}
-            </button>
+            </Button>
           </form>
 
-          {/* Error message */}
+          <p className="mt-2.5 text-center text-xs text-slate-500">
+            Displays recorded statuses and timestamps only. Private contact
+            details are never shown.
+          </p>
+
           {error && (
-            <div
-              role="alert"
-              className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-            >
+            <InlineAlert tone="error" className="mt-6">
               {error}
-            </div>
+            </InlineAlert>
           )}
 
-          {/* Shipment result */}
           {shipment && (
-            <section className="mt-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <section className="mt-7 overflow-hidden rounded-lg border border-slate-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-5">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-slate-500">
                     Tracking number
                   </p>
-
-                  <h2 className="mt-1 break-all text-xl font-extrabold text-slate-900">
+                  <h2 className="mt-1 break-all font-mono text-base font-bold text-slate-900 sm:text-lg">
                     {shipment.tracking_number}
                   </h2>
                 </div>
-
                 <StatusBadge status={shipment.status} />
               </div>
 
-              {/* Route information */}
-              <div className="grid gap-5 py-6 sm:grid-cols-2">
-                <div className="flex gap-3">
-                  <MapPin className="shrink-0 text-blue-700" />
+              {/* Progress milestones */}
+              <div className="border-b border-slate-200 bg-slate-50/70 px-6 py-5">
+                {isTerminalIssue ? (
+                  <div className="flex items-center gap-2.5 text-sm font-semibold text-red-700">
+                    {shipment.status === "cancelled" ? (
+                      <XCircle size={18} aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle size={18} aria-hidden="true" />
+                    )}
+                    Shipment marked as {formatStatus(shipment.status)}.
+                  </div>
+                ) : (
+                  <ol className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                    {MILESTONES.map((step, index) => {
+                      const reached =
+                        currentStageIndex >= 0 && index <= currentStageIndex;
+                      const current = index === currentStageIndex;
+                      return (
+                        <li
+                          key={step.key}
+                          className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-1.5"
+                        >
+                          <span
+                            className={`h-2 w-full max-w-[32px] rounded-full sm:max-w-none ${
+                              reached ? "bg-blue-700" : "bg-slate-200"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={`text-xs ${
+                              current
+                                ? "font-bold text-blue-700"
+                                : reached
+                                  ? "font-medium text-slate-800"
+                                  : "text-slate-400"
+                            }`}
+                          >
+                            {step.label}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
 
+              {/* Route details */}
+              <div className="grid gap-5 border-b border-slate-200 px-6 py-5 sm:grid-cols-2">
+                <div className="flex items-start gap-3">
+                  <MapPin size={18} className="mt-0.5 shrink-0 text-blue-700" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-semibold uppercase text-slate-400">
-                      Origin
-                    </p>
-
-                    <p className="mt-1 font-semibold text-slate-800">
+                    <p className="text-xs font-medium text-slate-500">Origin</p>
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900">
                       {shipment.origin || "Not available"}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex gap-3">
-                  <MapPin className="shrink-0 text-blue-700" />
-
+                <div className="flex items-start gap-3">
+                  <MapPin size={18} className="mt-0.5 shrink-0 text-blue-700" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-semibold uppercase text-slate-400">
+                    <p className="text-xs font-medium text-slate-500">
                       Destination
                     </p>
-
-                    <p className="mt-1 font-semibold text-slate-800">
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900">
                       {shipment.destination || "Not available"}
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* Shipment history */}
-              <div className="border-t border-slate-100 pt-6">
-                <h3 className="mb-5 font-bold text-slate-900">
-                  Shipment history
+              {/* Status history */}
+              <div className="px-6 py-6">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Status history
                 </h3>
 
                 {shipment.timeline?.length ? (
-                  <div className="space-y-5">
+                  <ol className="mt-4 space-y-4">
                     {shipment.timeline.map((event, index) => (
-                      <div key={event.id || index} className="flex gap-4">
-                        <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700">
+                      <li key={event.id || index} className="flex gap-3.5">
+                        <span
+                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                            index === 0
+                              ? "bg-blue-50 text-blue-700"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
                           {index === 0 ? (
-                            <CheckCircle2 size={18} />
+                            <CheckCircle2 size={16} aria-hidden="true" />
                           ) : (
-                            <Clock3 size={18} />
+                            <Clock3 size={16} aria-hidden="true" />
                           )}
-                        </div>
-
+                        </span>
                         <div>
-                          <p className="font-semibold text-slate-800">
+                          <p className="text-sm font-semibold text-slate-900">
                             {formatStatus(event.status)}
                           </p>
-
-                          <p className="mt-1 text-sm text-slate-500">
+                          <p className="mt-0.5 text-xs tabular-nums text-slate-500">
                             {new Date(event.changed_at).toLocaleString()}
                           </p>
                         </div>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 ) : (
-                  <p className="text-sm text-slate-500">
+                  <p className="mt-3 text-sm text-slate-500">
                     Current status: {formatStatus(shipment.status)}
                   </p>
                 )}
@@ -203,16 +258,28 @@ export default function PublicTracking() {
             </section>
           )}
 
-          <div className="mt-8 text-center">
-            <a
-              href="/"
-              className="text-sm font-semibold text-blue-700 transition hover:text-blue-900"
-            >
-              ← Return to homepage
-            </a>
-          </div>
+          {!shipment && !error && !loading && (
+            <div className="mt-10 rounded-lg border border-dashed border-slate-300 bg-white/70 px-6 py-8 text-center">
+              <Package size={24} className="mx-auto text-slate-400" aria-hidden="true" />
+              <p className="mt-3 text-sm font-medium text-slate-700">
+                Have questions about a shipment?
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Reach out to our team via the{" "}
+                <Link
+                  to="/#contact"
+                  className="font-semibold text-blue-700 hover:underline"
+                >
+                  contact form
+                </Link>
+                .
+              </p>
+            </div>
+          )}
         </div>
       </main>
+
+      <PublicFooter />
     </div>
   );
 }

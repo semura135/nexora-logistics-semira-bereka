@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, PackageCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { createShipment } from "../../services/shipmentService";
+import Button from "../../components/ui/Button";
+import { InlineAlert, PageHeader } from "../../components/ui/Feedback";
+import {
+  FormField,
+  inputClass,
+  textareaClass,
+} from "../../components/ui/FormField";
+import useDocumentTitle from "../../hooks/useDocumentTitle";
 
 const initialForm = {
   sender_name: "",
@@ -15,6 +23,7 @@ const initialForm = {
 };
 
 export default function CreateShipment() {
+  useDocumentTitle("Create Shipment");
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -52,118 +61,170 @@ export default function CreateShipment() {
     }
   };
 
-  const field = (name, label, placeholder, type = "text", required = true) => (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">
-        {label}
-      </span>
-      <input
-        name={name}
-        type={type}
-        required={required}
-        value={form[name]}
-        onChange={handleChange}
-        placeholder={placeholder}
-        maxLength={
-          name === "origin" || name === "destination" ? 150 : undefined
-        }
-        min={type === "number" ? "0.01" : undefined}
-        step={type === "number" ? "any" : undefined}
-        className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-      />
-    </label>
-  );
-
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-3xl">
       <Link
         to="/shipments"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-blue-700"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900"
       >
-        <ArrowLeft size={17} />
+        <ArrowLeft size={15} />
         Back to shipments
       </Link>
 
-      <div className="mt-5">
-        <p className="text-sm font-medium text-slate-500">
-          Shipment management
-        </p>
-        <h1 className="mt-1 text-3xl font-extrabold text-slate-900">
-          Create shipment
-        </h1>
-        <p className="mt-2 text-slate-500">
-          Enter the shipment and delivery details below.
-        </p>
-      </div>
+      <PageHeader
+        title="Create shipment"
+        description="Register sender, receiver, route, and optional cargo details."
+      />
 
       <form
         onSubmit={handleSubmit}
-        className="mt-7 space-y-7 rounded-xl border border-slate-200 bg-white p-6 md:p-8"
+        className="mt-6 space-y-6 rounded-lg border border-slate-200 bg-white p-6"
       >
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-          >
-            {error}
-          </p>
-        )}
+        {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
         <section>
-          <h2 className="mb-5 flex items-center gap-2 text-lg font-bold text-slate-900">
-            <PackageCheck className="text-blue-700" />
-            People
+          <h2 className="mb-4 text-sm font-semibold text-slate-900">
+            Sender &amp; receiver
           </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Sender name" required>
+              {(id) => (
+                <input
+                  id={id}
+                  name="sender_name"
+                  type="text"
+                  required
+                  value={form.sender_name}
+                  onChange={handleChange}
+                  placeholder="Full name"
+                  className={inputClass}
+                />
+              )}
+            </FormField>
 
-          <div className="grid gap-5 md:grid-cols-2">
-            {field("sender_name", "Sender name", "Full name")}
-            {field("sender_phone", "Sender phone", "Phone number", "tel")}
-            {field("receiver_name", "Receiver name", "Full name")}
-            {field("receiver_phone", "Receiver phone", "Phone number", "tel")}
+            <FormField label="Sender phone" required>
+              {(id) => (
+                <input
+                  id={id}
+                  name="sender_phone"
+                  type="tel"
+                  required
+                  value={form.sender_phone}
+                  onChange={handleChange}
+                  placeholder="Phone number"
+                  className={inputClass}
+                />
+              )}
+            </FormField>
+
+            <FormField label="Receiver name" required>
+              {(id) => (
+                <input
+                  id={id}
+                  name="receiver_name"
+                  type="text"
+                  required
+                  value={form.receiver_name}
+                  onChange={handleChange}
+                  placeholder="Full name"
+                  className={inputClass}
+                />
+              )}
+            </FormField>
+
+            <FormField label="Receiver phone" required>
+              {(id) => (
+                <input
+                  id={id}
+                  name="receiver_phone"
+                  type="tel"
+                  required
+                  value={form.receiver_phone}
+                  onChange={handleChange}
+                  placeholder="Phone number"
+                  className={inputClass}
+                />
+              )}
+            </FormField>
           </div>
         </section>
 
-        <section>
-          <h2 className="mb-5 text-lg font-bold text-slate-900">
-            Delivery details
+        <section className="border-t border-slate-100 pt-6">
+          <h2 className="mb-4 text-sm font-semibold text-slate-900">
+            Route &amp; cargo
           </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Origin" required>
+              {(id) => (
+                <input
+                  id={id}
+                  name="origin"
+                  type="text"
+                  required
+                  maxLength={150}
+                  value={form.origin}
+                  onChange={handleChange}
+                  placeholder="Pickup location"
+                  className={inputClass}
+                />
+              )}
+            </FormField>
 
-          <div className="grid gap-5 md:grid-cols-2">
-            {field("origin", "Origin", "Pickup location")}
-            {field("destination", "Destination", "Delivery location")}
-            {field("weight_kg", "Weight (kg)", "e.g. 5", "number", false)}
+            <FormField label="Destination" required>
+              {(id) => (
+                <input
+                  id={id}
+                  name="destination"
+                  type="text"
+                  required
+                  maxLength={150}
+                  value={form.destination}
+                  onChange={handleChange}
+                  placeholder="Delivery location"
+                  className={inputClass}
+                />
+              )}
+            </FormField>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">
-                Package description
-              </span>
-              <textarea
-                name="description"
-                value={form.description}
-                onChange={handleChange}
-                placeholder="Describe the package"
-                rows={3}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
+            <FormField label="Weight (kg)" hint="Optional. Used during dispatch checks.">
+              {(id) => (
+                <input
+                  id={id}
+                  name="weight_kg"
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value={form.weight_kg}
+                  onChange={handleChange}
+                  placeholder="e.g. 250"
+                  className={inputClass}
+                />
+              )}
+            </FormField>
+
+            <FormField label="Package description" hint="Optional.">
+              {(id) => (
+                <textarea
+                  id={id}
+                  name="description"
+                  value={form.description}
+                  onChange={handleChange}
+                  placeholder="Brief summary of goods"
+                  rows={3}
+                  className={textareaClass}
+                />
+              )}
+            </FormField>
           </div>
         </section>
 
-        <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
-          <Link
-            to="/shipments"
-            className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700"
-          >
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-5">
+          <Button variant="secondary" to="/shipments">
             Cancel
-          </Link>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-blue-700 px-6 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60"
-          >
+          </Button>
+          <Button type="submit" loading={loading}>
             {loading ? "Creating..." : "Create shipment"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

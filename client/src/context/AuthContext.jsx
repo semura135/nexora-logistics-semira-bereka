@@ -1,16 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { logoutUser } from "../services/authService";
 import AuthContext from "./auth-context";
+import { clearStoredAuth, readStoredUser } from "./authStorage";
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    if (!localStorage.getItem("nexora_token")) {
-      return null;
-    }
+  const [user, setUser] = useState(() => readStoredUser());
 
-    const saved = localStorage.getItem("nexora_user");
-    return saved ? JSON.parse(saved) : null;
-  });
+  useEffect(() => {
+    const handleInvalidAuth = () => {
+      clearStoredAuth();
+      setUser(null);
+    };
+
+    window.addEventListener("nexora:auth-invalid", handleInvalidAuth);
+    return () =>
+      window.removeEventListener("nexora:auth-invalid", handleInvalidAuth);
+  }, []);
 
   const login = (token, userData) => {
     localStorage.setItem("nexora_token", token);
@@ -24,8 +29,7 @@ export function AuthProvider({ children }) {
     } catch (error) {
       console.error("Server logout failed; clearing local credentials.", error);
     } finally {
-      localStorage.removeItem("nexora_token");
-      localStorage.removeItem("nexora_user");
+      clearStoredAuth();
       setUser(null);
     }
   };

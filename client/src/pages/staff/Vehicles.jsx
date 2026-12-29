@@ -1,10 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
+import { CarFront, Pencil, Plus, Search } from "lucide-react";
 import {
   createVehicle,
   getVehicles,
   updateVehicle,
 } from "../../services/vehicleService";
 import useAuth from "../../hooks/useAuth";
+import useDocumentTitle from "../../hooks/useDocumentTitle";
+import StatusBadge from "../../components/common/StatusBadge";
+import Button from "../../components/ui/Button";
+import {
+  EmptyState,
+  InlineAlert,
+  LoadingRows,
+  PageHeader,
+} from "../../components/ui/Feedback";
+import { Modal } from "../../components/ui/Overlay";
+import {
+  FormField,
+  inputClass,
+  selectClass,
+} from "../../components/ui/FormField";
 
 const emptyForm = {
   plate_no: "",
@@ -13,29 +29,18 @@ const emptyForm = {
   status: "available",
 };
 
-function StatusBadge({ status }) {
-  const available = status === "available";
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
-        available ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"
-      }`}
-    >
-      {status.replace("_", " ")}
-    </span>
-  );
-}
-
 export default function Vehicles() {
+  useDocumentTitle("Vehicles");
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
   const [vehicles, setVehicles] = useState([]);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [success, setSuccess] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState(null);
@@ -71,26 +76,30 @@ export default function Vehicles() {
   const filteredVehicles = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    if (!term) return vehicles;
+    return vehicles.filter((vehicle) => {
+      const matchesStatus =
+        statusFilter === "all" || vehicle.status === statusFilter;
+      const matchesSearch =
+        !term ||
+        [
+          vehicle.plate_no,
+          vehicle.type,
+          vehicle.status,
+          vehicle.capacity_kg,
+        ].some((value) =>
+          String(value ?? "")
+            .toLowerCase()
+            .includes(term),
+        );
 
-    return vehicles.filter((vehicle) =>
-      [
-        vehicle.plate_no,
-        vehicle.type,
-        vehicle.status,
-        vehicle.capacity_kg,
-      ].some((value) =>
-        String(value ?? "")
-          .toLowerCase()
-          .includes(term),
-      ),
-    );
-  }, [vehicles, search]);
+      return matchesStatus && matchesSearch;
+    });
+  }, [vehicles, search, statusFilter]);
 
   function openCreateModal() {
     setEditingVehicle(null);
     setForm(emptyForm);
-    setError("");
+    setModalError("");
     setSuccess("");
     setModalOpen(true);
   }
@@ -103,7 +112,7 @@ export default function Vehicles() {
       capacity_kg: vehicle.capacity_kg ?? "",
       status: vehicle.status,
     });
-    setError("");
+    setModalError("");
     setSuccess("");
     setModalOpen(true);
   }
@@ -113,6 +122,7 @@ export default function Vehicles() {
     setModalOpen(false);
     setEditingVehicle(null);
     setForm(emptyForm);
+    setModalError("");
   }
 
   function handleChange(event) {
@@ -126,9 +136,8 @@ export default function Vehicles() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-
     setSaving(true);
-    setError("");
+    setModalError("");
     setSuccess("");
 
     const payload = {
@@ -159,7 +168,6 @@ export default function Vehicles() {
         });
 
         setVehicles((current) => [response.vehicle, ...current]);
-
         setSuccess("Vehicle created successfully.");
       }
 
@@ -167,112 +175,141 @@ export default function Vehicles() {
       setEditingVehicle(null);
       setForm(emptyForm);
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      setModalError(err.message || "Something went wrong.");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Vehicles</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            View fleet information and manage vehicle records.
-          </p>
-        </div>
+    <div>
+      <PageHeader
+        title="Vehicles"
+        description={
+          isAdmin
+            ? "Maintain vehicle records, load capacities, and operational status."
+            : "Review fleet availability and load capacity for dispatch planning."
+        }
+        actions={
+          isAdmin && (
+            <Button onClick={openCreateModal}>
+              <Plus size={16} />
+              Add vehicle
+            </Button>
+          )
+        }
+      />
 
-        {isAdmin && (
-          <button
-            onClick={openCreateModal}
-            className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800"
-          >
-            + Add Vehicle
-          </button>
-        )}
-      </div>
-
-      {error && !modalOpen && (
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+      {error && (
+        <InlineAlert tone="error" className="mt-5">
           {error}
-        </div>
+        </InlineAlert>
       )}
 
       {success && (
-        <div className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+        <InlineAlert tone="success" className="mt-5">
           {success}
-        </div>
+        </InlineAlert>
       )}
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="font-semibold text-gray-900">Fleet directory</h2>
-            <p className="text-sm text-gray-500">
-              {filteredVehicles.length} of {vehicles.length} vehicles
-            </p>
-          </div>
-
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <div className="relative min-w-60 flex-1 sm:max-w-sm">
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
           <input
             type="search"
+            aria-label="Search vehicles"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search vehicles..."
-            className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm outline-none focus:border-blue-600 sm:max-w-xs"
+            placeholder="Search plate number, type, or capacity"
+            className={`${inputClass} pl-9`}
           />
         </div>
 
-        {loading ? (
-          <p className="py-10 text-center text-sm text-gray-500">
-            Loading vehicles...
-          </p>
-        ) : filteredVehicles.length === 0 ? (
-          <p className="py-10 text-center text-sm text-gray-500">
-            {vehicles.length === 0
-              ? "No vehicles have been registered yet."
-              : "No vehicles match your search."}
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-sm">
-              <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
-                <tr>
-                  <th className="px-4 py-3">Plate number</th>
-                  <th className="px-4 py-3">Vehicle type</th>
-                  <th className="px-4 py-3">Capacity</th>
-                  <th className="px-4 py-3">Status</th>
-                  {isAdmin && <th className="px-4 py-3">Action</th>}
-                </tr>
-              </thead>
+        <select
+          aria-label="Filter vehicles by status"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value)}
+          className={`${selectClass} w-auto min-w-[155px]`}
+        >
+          <option value="all">All statuses</option>
+          <option value="available">Available</option>
+          <option value="in_use">In use</option>
+          <option value="unavailable">Unavailable</option>
+        </select>
+      </div>
 
-              <tbody className="divide-y divide-gray-100">
+      <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[660px] text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-4 py-3">Plate number</th>
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Capacity</th>
+                <th className="px-4 py-3">Status</th>
+                {isAdmin && <th className="px-4 py-3 text-right">Action</th>}
+              </tr>
+            </thead>
+
+            {loading ? (
+              <LoadingRows rows={5} columns={isAdmin ? 5 : 4} />
+            ) : filteredVehicles.length === 0 ? (
+              <tbody>
+                <tr>
+                  <td colSpan={isAdmin ? 5 : 4}>
+                    <EmptyState
+                      icon={CarFront}
+                      title={
+                        vehicles.length === 0
+                          ? "No vehicles registered"
+                          : "No matching vehicles"
+                      }
+                      description={
+                        vehicles.length === 0
+                          ? "Add fleet vehicles to make them available for dispatch."
+                          : "Try adjusting your search query or status filter."
+                      }
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            ) : (
+              <tbody className="divide-y divide-slate-100">
                 {filteredVehicles.map((vehicle) => (
-                  <tr key={vehicle.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-4 font-medium text-gray-900">
+                  <tr
+                    key={vehicle.id}
+                    className="transition-colors hover:bg-slate-50"
+                  >
+                    <td className="px-4 py-3.5 font-mono text-[13px] font-medium text-slate-900">
                       {vehicle.plate_no}
                     </td>
 
-                    <td className="px-4 py-4 text-gray-600">
+                    <td className="px-4 py-3.5 text-slate-700">
                       {vehicle.type || "Not specified"}
                     </td>
 
-                    <td className="px-4 py-4 text-gray-600">
+                    <td className="px-4 py-3.5 tabular-nums text-slate-600">
                       {vehicle.capacity_kg != null
                         ? `${Number(vehicle.capacity_kg).toLocaleString()} kg`
                         : "Not specified"}
                     </td>
 
-                    <td className="px-4 py-4">
+                    <td className="px-4 py-3.5">
                       <StatusBadge status={vehicle.status} />
                     </td>
 
                     {isAdmin && (
-                      <td className="px-4 py-4">
+                      <td className="px-4 py-3.5 text-right">
                         <button
+                          type="button"
                           onClick={() => openEditModal(vehicle)}
-                          className="font-medium text-blue-700 hover:text-blue-900"
+                          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-50"
                         >
+                          <Pencil size={13} />
                           Edit
                         </button>
                       </td>
@@ -280,74 +317,63 @@ export default function Vehicles() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-        )}
+            )}
+          </table>
+        </div>
       </div>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-8 w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
-                  {editingVehicle ? "Edit Vehicle" : "Add Vehicle"}
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  Enter the vehicle's fleet information.
-                </p>
-              </div>
+      {!loading && (
+        <p className="mt-3 text-xs tabular-nums text-slate-500">
+          Showing {filteredVehicles.length} of {vehicles.length} vehicles
+        </p>
+      )}
 
-              <button
-                type="button"
-                onClick={closeModal}
-                className="text-2xl text-gray-400 hover:text-gray-700"
-                aria-label="Close"
-              >
-                ×
-              </button>
-            </div>
+      <Modal
+        open={modalOpen}
+        onClose={closeModal}
+        busy={saving}
+        title={editingVehicle ? "Edit vehicle" : "Add vehicle"}
+        description="Maintain accurate fleet identification and capacity details."
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {modalError && <InlineAlert tone="error">{modalError}</InlineAlert>}
 
-            {error && (
-              <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                {error}
-              </div>
+          <FormField label="Plate number" required>
+            {(id) => (
+              <input
+                id={id}
+                name="plate_no"
+                value={form.plate_no}
+                onChange={handleChange}
+                maxLength={20}
+                required
+                className={inputClass}
+              />
             )}
+          </FormField>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Plate number
-                </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Vehicle type" hint="Optional (e.g. Truck, Van).">
+              {(id) => (
                 <input
-                  name="plate_no"
-                  value={form.plate_no}
-                  onChange={handleChange}
-                  maxLength={20}
-                  required
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Vehicle type
-                </label>
-                <input
+                  id={id}
                   name="type"
                   value={form.type}
                   onChange={handleChange}
                   maxLength={50}
-                  placeholder="e.g. Truck, Van, Pickup"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                  placeholder="Truck, Van, Pickup"
+                  className={inputClass}
                 />
-              </div>
+              )}
+            </FormField>
 
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Load capacity (kg)
-                </label>
+            <FormField
+              label="Load capacity (kg)"
+              hint="Optional. Must be positive."
+            >
+              {(id) => (
                 <input
+                  id={id}
                   name="capacity_kg"
                   type="number"
                   min="0.01"
@@ -355,60 +381,45 @@ export default function Vehicles() {
                   value={form.capacity_kg}
                   onChange={handleChange}
                   placeholder="e.g. 5000"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                  className={inputClass}
                 />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Status
-                </label>
-                <select
-                  name="status"
-                  value={form.status}
-                  onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2"
-                >
-                  {form.status === "in_use" && (
-                    <option value="in_use" disabled>
-                      In use (controlled by active assignment)
-                    </option>
-                  )}
-                  <option value="available">Available</option>
-                  <option value="unavailable">Unavailable</option>
-                </select>
-                <p className="mt-1 text-xs text-gray-500">
-                  Vehicles with active assignments cannot have their status
-                  changed.
-                </p>
-              </div>
-
-              <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  disabled={saving}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-blue-700 px-5 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
-                >
-                  {saving
-                    ? "Saving..."
-                    : editingVehicle
-                      ? "Save Changes"
-                      : "Create Vehicle"}
-                </button>
-              </div>
-            </form>
+              )}
+            </FormField>
           </div>
-        </div>
-      )}
+
+          <FormField
+            label="Operational status"
+            hint="In-use status is controlled by active assignments."
+          >
+            {(id) => (
+              <select
+                id={id}
+                name="status"
+                value={form.status}
+                onChange={handleChange}
+                className={selectClass}
+              >
+                {form.status === "in_use" && (
+                  <option value="in_use" disabled>
+                    In use (active assignment)
+                  </option>
+                )}
+                <option value="available">Available</option>
+                <option value="unavailable">Unavailable</option>
+              </select>
+            )}
+          </FormField>
+
+          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+            <Button variant="secondary" onClick={closeModal} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={saving}>
+              {editingVehicle ? "Save changes" : "Create vehicle"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

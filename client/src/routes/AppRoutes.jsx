@@ -17,6 +17,7 @@ import NotFound from "../pages/other/NotFound";
 import Drivers from "../pages/staff/Drivers";
 import Vehicles from "../pages/staff/Vehicles";
 import Users from "../pages/staff/admin/Users";
+import Inbox from "../pages/staff/admin/Inbox";
 
 export default function AppRoutes() {
   return (
@@ -57,6 +58,7 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
         <Route element={<AdminLayout />}>
           <Route path="/users" element={<Users />} />
+          <Route path="/inbox" element={<Inbox />} />
         </Route>
       </Route>
 

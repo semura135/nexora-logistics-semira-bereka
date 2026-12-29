@@ -180,6 +180,172 @@ button:disabled {
   isolation: isolate;
 }
 
+/* Service page editorial motion */
+@keyframes service-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes service-media-settle {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes service-flow-sweep {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.service-hero-copy {
+  animation: service-enter-up 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.service-hero-media {
+  animation: service-media-settle 780ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.service-media-zoom {
+  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .service-media-zoom {
+  transform: scale(1.035);
+}
+
+.service-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.service-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.service-flow-line {
+  background-image: linear-gradient(
+    90deg,
+    rgba(203, 213, 225, 0.9) 0%,
+    rgba(29, 78, 216, 0.85) 35%,
+    rgba(59, 130, 246, 0.95) 50%,
+    rgba(203, 213, 225, 0.9) 65%,
+    rgba(203, 213, 225, 0.9) 100%
+  );
+  background-size: 200% 100%;
+  animation: service-flow-sweep 7s linear infinite;
+}
+
+/* Internal overlay motion */
+@keyframes overlay-fade-scale {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.overlay-enter {
+  animation: overlay-fade-scale 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.drawer-enter {
+  animation: drawer-slide-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Cinematic homepage brand intro */
+@keyframes intro-logo-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes intro-char-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes intro-rule-in {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes intro-progress-sweep {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.intro-logo-in {
+  animation: intro-logo-in 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-char {
+  display: inline-block;
+  opacity: 0;
+  animation: intro-char-reveal 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-rule-in {
+  animation: intro-rule-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 620ms forwards;
+}
+
+.intro-progress {
+  animation: intro-progress-sweep 1950ms linear forwards;
+}
+
 /* Accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -191,8 +357,17 @@ button:disabled {
     transition-duration: 0.01ms !important;
   }
 
-  .reveal {
+  .reveal,
+  .service-reveal,
+  .service-hero-copy,
+  .service-hero-media {
     opacity: 1;
     transform: none;
+  }
+
+  .service-flow-line {
+    animation: none;
+    background-image: none;
+    background-color: #cbd5e1;
   }
 }

@@ -1,45 +1,101 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Package,
-  Clock3,
-  Truck,
-  CheckCircle2,
-  RefreshCw,
-  XCircle,
-  AlertTriangle,
-  Users,
-  CarFront,
-  PackageCheck,
-  Activity,
-} from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Package, RefreshCw } from "lucide-react";
 import { getDashboardSummary } from "../../services/dashboardService";
 import StatusBadge from "../../components/common/StatusBadge";
+import Button from "../../components/ui/Button";
+import {
+  EmptyState,
+  InlineAlert,
+  PageHeader,
+} from "../../components/ui/Feedback";
 import { formatDate } from "../../lib/formatters";
-
-const cards = [
-  { label: "Total Shipments", key: "total_shipments", icon: Package },
-  { label: "Active Shipments", key: "active_shipments", icon: Activity },
-  { label: "Pending", key: "pending_shipments", icon: Clock3 },
-  { label: "Assigned", key: "assigned_shipments", icon: PackageCheck },
-  { label: "Picked Up", key: "picked_up_shipments", icon: Truck },
-  { label: "In Transit", key: "in_transit_shipments", icon: Truck },
-  { label: "Delivered", key: "delivered_shipments", icon: CheckCircle2 },
-  { label: "Cancelled", key: "cancelled_shipments", icon: XCircle },
-  { label: "Failed", key: "failed_shipments", icon: AlertTriangle },
-  { label: "Available Drivers", key: "available_drivers", icon: Users },
-  { label: "Busy Drivers", key: "busy_drivers", icon: Users },
-  { label: "Inactive Drivers", key: "inactive_drivers", icon: Users },
-  { label: "Available Vehicles", key: "available_vehicles", icon: CarFront },
-  { label: "In-use Vehicles", key: "in_use_vehicles", icon: CarFront },
-  { label: "Unavailable Vehicles", key: "unavailable_vehicles", icon: CarFront },
-];
+import useDocumentTitle from "../../hooks/useDocumentTitle";
 
 async function fetchDashboardData() {
   const result = await getDashboardSummary();
   return result.data || result.summary || result;
 }
 
+function DistributionBar({ title, totalLabel, total, segments }) {
+  const safeTotal = Number(total) || 0;
+
+  return (
+    <section className="flex flex-col rounded-lg border border-slate-200 bg-white p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        <span className="text-xs font-medium tabular-nums text-slate-500">
+          {safeTotal} {totalLabel}
+        </span>
+      </div>
+
+      {/* Stacked proportion bar from real counts */}
+      <div
+        className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
+        role="img"
+        aria-label={`${title}: ${segments.map((s) => `${s.label} ${s.value}`).join(", ")}`}
+      >
+        {safeTotal > 0 &&
+          segments.map((seg) => {
+            if (!seg.value) return null;
+            const pct = (seg.value / safeTotal) * 100;
+            return (
+              <span
+                key={seg.label}
+                style={{ width: `${pct}%` }}
+                className={`${seg.bar} h-full transition-all duration-300`}
+                title={`${seg.label}: ${seg.value}`}
+              />
+            );
+          })}
+      </div>
+
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+        {segments.map((seg) => (
+          <div key={seg.label} className="flex items-center justify-between gap-2">
+            <dt className="flex min-w-0 items-center gap-2 text-slate-600">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${seg.bar}`}
+                aria-hidden="true"
+              />
+              <span className="truncate">{seg.label}</span>
+            </dt>
+            <dd className="font-semibold tabular-nums text-slate-900">
+              {seg.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="mt-6 space-y-6" aria-busy="true">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-24 animate-pulse rounded-lg border border-slate-200 bg-white p-5"
+          />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-44 animate-pulse rounded-lg border border-slate-200 bg-white p-5"
+          />
+        ))}
+      </div>
+      <div className="h-64 animate-pulse rounded-lg border border-slate-200 bg-white" />
+    </div>
+  );
+}
+
 export default function Dashboard() {
+  useDocumentTitle("Dashboard");
   const isMountedRef = useRef(true);
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState("");
@@ -96,122 +152,263 @@ export default function Dashboard() {
     };
   }, []);
 
+  const driverTotal = summary
+    ? (summary.available_drivers || 0) +
+      (summary.busy_drivers || 0) +
+      (summary.inactive_drivers || 0)
+    : 0;
+
+  const vehicleTotal = summary
+    ? (summary.available_vehicles || 0) +
+      (summary.in_use_vehicles || 0) +
+      (summary.unavailable_vehicles || 0)
+    : 0;
+
+  const attentionCount = summary
+    ? (summary.pending_shipments || 0) + (summary.failed_shipments || 0)
+    : 0;
+
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-slate-500">Overview</p>
-          <h1 className="mt-1 text-3xl font-extrabold text-slate-900">
-            Dashboard
-          </h1>
-          <p className="mt-2 text-slate-500">
-            A snapshot of your logistics operations.
-          </p>
-        </div>
-
-        <button
-          onClick={loadDashboard}
-          disabled={loading}
-          className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-        >
-          <RefreshCw size={16} />
-          Refresh
-        </button>
-      </div>
+      <PageHeader
+        title="Dashboard"
+        description="Operational snapshot across shipments, drivers, and vehicles."
+        actions={
+          <Button
+            variant="secondary"
+            onClick={loadDashboard}
+            loading={loading}
+          >
+            {!loading && <RefreshCw size={15} />}
+            Refresh
+          </Button>
+        }
+      />
 
       {error && (
-        <p
-          role="alert"
-          className="mt-6 rounded-lg bg-red-50 p-4 text-sm text-red-700"
-        >
+        <InlineAlert tone="error" className="mt-5">
           {error}
-        </p>
+        </InlineAlert>
       )}
 
-      {loading ? (
-        <p className="mt-10 text-slate-500">Loading dashboard...</p>
+      {loading && !summary ? (
+        <DashboardSkeleton />
       ) : summary ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {cards.map(({ label, key, icon: Icon }) => (
-            <div
-              key={key}
-              className="rounded-xl border border-slate-200 bg-white p-6"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-slate-500">{label}</p>
-                <span className="rounded-lg bg-blue-50 p-3 text-blue-700">
-                  <Icon size={21} />
-                </span>
-              </div>
-
-              <p className="mt-5 text-3xl font-extrabold text-slate-900">
-                {summary[key] ?? "—"}
+        <div className="mt-6 space-y-6">
+          {/* Primary headline KPI strip */}
+          <div className="grid divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+            <div className="p-5">
+              <p className="text-xs font-medium text-slate-500">
+                Total shipments
+              </p>
+              <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+                {summary.total_shipments ?? 0}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {summary.cancelled_shipments ?? 0} cancelled
               </p>
             </div>
-          ))}
-        </div>
-      ) : null}
 
-      <div className="mt-8 rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-bold text-slate-900">
-          Operations overview
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-slate-500">
-          Manage shipments, coordinate assignments, and monitor delivery
-          operations from one workspace.
-        </p>
-      </div>
+            <div className="p-5">
+              <p className="text-xs font-medium text-slate-500">
+                Active shipments
+              </p>
+              <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+                {summary.active_shipments ?? 0}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {summary.in_transit_shipments ?? 0} in transit
+              </p>
+            </div>
 
-      {summary && (
-        <section className="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="border-b border-slate-100 px-6 py-5">
-            <h2 className="text-lg font-bold text-slate-900">
-              Recent shipments
-            </h2>
+            <div className="p-5">
+              <p className="text-xs font-medium text-slate-500">Delivered</p>
+              <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-emerald-700">
+                {summary.delivered_shipments ?? 0}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Completed deliveries
+              </p>
+            </div>
+
+            <div className="p-5">
+              <p className="text-xs font-medium text-slate-500">
+                Needs attention
+              </p>
+              <p
+                className={`mt-2 text-3xl font-bold tracking-tight tabular-nums ${
+                  attentionCount > 0 ? "text-amber-700" : "text-slate-900"
+                }`}
+              >
+                {attentionCount}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {summary.pending_shipments ?? 0} pending ·{" "}
+                {summary.failed_shipments ?? 0} failed
+              </p>
+            </div>
           </div>
 
-          {summary.recent_shipments?.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[700px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="px-6 py-4">Tracking number</th>
-                    <th className="px-6 py-4">Receiver</th>
-                    <th className="px-6 py-4">Destination</th>
-                    <th className="px-6 py-4">Status</th>
-                    <th className="px-6 py-4">Created</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {summary.recent_shipments.map((shipment) => (
-                    <tr key={shipment.id} className="hover:bg-slate-50">
-                      <td className="px-6 py-4 font-semibold text-slate-900">
-                        {shipment.tracking_number}
-                      </td>
-                      <td className="px-6 py-4 text-slate-600">
-                        {shipment.receiver_name}
-                      </td>
-                      <td className="px-6 py-4 text-slate-600">
-                        {shipment.destination}
-                      </td>
-                      <td className="px-6 py-4">
-                        <StatusBadge status={shipment.status} />
-                      </td>
-                      <td className="px-6 py-4 text-slate-600">
-                        {formatDate(shipment.created_at)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {/* Real-data proportional distribution bars */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <DistributionBar
+              title="Shipment lifecycle"
+              totalLabel="total"
+              total={summary.total_shipments ?? 0}
+              segments={[
+                {
+                  label: "Pending",
+                  value: summary.pending_shipments ?? 0,
+                  bar: "bg-amber-500",
+                },
+                {
+                  label: "Assigned",
+                  value: summary.assigned_shipments ?? 0,
+                  bar: "bg-blue-600",
+                },
+                {
+                  label: "Picked up",
+                  value: summary.picked_up_shipments ?? 0,
+                  bar: "bg-blue-400",
+                },
+                {
+                  label: "In transit",
+                  value: summary.in_transit_shipments ?? 0,
+                  bar: "bg-sky-500",
+                },
+                {
+                  label: "Delivered",
+                  value: summary.delivered_shipments ?? 0,
+                  bar: "bg-emerald-500",
+                },
+                {
+                  label: "Cancelled",
+                  value: summary.cancelled_shipments ?? 0,
+                  bar: "bg-slate-400",
+                },
+                {
+                  label: "Failed",
+                  value: summary.failed_shipments ?? 0,
+                  bar: "bg-red-500",
+                },
+              ]}
+            />
+
+            <DistributionBar
+              title="Driver readiness"
+              totalLabel="drivers"
+              total={driverTotal}
+              segments={[
+                {
+                  label: "Available",
+                  value: summary.available_drivers ?? 0,
+                  bar: "bg-emerald-500",
+                },
+                {
+                  label: "Busy",
+                  value: summary.busy_drivers ?? 0,
+                  bar: "bg-sky-500",
+                },
+                {
+                  label: "Inactive",
+                  value: summary.inactive_drivers ?? 0,
+                  bar: "bg-slate-400",
+                },
+              ]}
+            />
+
+            <DistributionBar
+              title="Vehicle availability"
+              totalLabel="vehicles"
+              total={vehicleTotal}
+              segments={[
+                {
+                  label: "Available",
+                  value: summary.available_vehicles ?? 0,
+                  bar: "bg-emerald-500",
+                },
+                {
+                  label: "In use",
+                  value: summary.in_use_vehicles ?? 0,
+                  bar: "bg-sky-500",
+                },
+                {
+                  label: "Unavailable",
+                  value: summary.unavailable_vehicles ?? 0,
+                  bar: "bg-slate-400",
+                },
+              ]}
+            />
+          </div>
+
+          {/* Recent shipments */}
+          <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Recent shipments
+              </h2>
+              <Link
+                to="/shipments"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900"
+              >
+                View all
+                <ArrowRight size={13} />
+              </Link>
             </div>
-          ) : (
-            <p className="px-6 py-8 text-sm text-slate-500">
-              No shipments have been created yet.
-            </p>
-          )}
-        </section>
-      )}
+
+            {summary.recent_shipments?.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-sm">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3">Tracking number</th>
+                      <th className="px-5 py-3">Receiver</th>
+                      <th className="px-5 py-3">Destination</th>
+                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3 text-right">Created</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {summary.recent_shipments.map((shipment) => (
+                      <tr
+                        key={shipment.id}
+                        className="transition-colors hover:bg-slate-50"
+                      >
+                        <td className="px-5 py-3.5 font-mono text-[13px] font-medium text-slate-900">
+                          {shipment.tracking_number}
+                        </td>
+                        <td className="px-5 py-3.5 text-slate-700">
+                          {shipment.receiver_name}
+                        </td>
+                        <td className="px-5 py-3.5 text-slate-600">
+                          {shipment.destination}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <StatusBadge status={shipment.status} />
+                        </td>
+                        <td className="px-5 py-3.5 text-right tabular-nums text-slate-500">
+                          {formatDate(shipment.created_at)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyState
+                icon={Package}
+                title="No shipments yet"
+                description="Created shipments will appear here once registered."
+                action={
+                  <Button to="/shipments/new" size="sm">
+                    Create shipment
+                  </Button>
+                }
+              />
+            )}
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

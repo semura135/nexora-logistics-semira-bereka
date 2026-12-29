@@ -10,6 +10,10 @@ import shipmentRoutes from "./routes/shipmentRoutes.js";
 import driverWorkflowRoutes from "./routes/driverWorkflowRoutes.js";
 import publicTrackingRoutes from "./routes/publicTrackingRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import {
+  adminRouter as contactAdminRoutes,
+  publicRouter as contactPublicRoutes,
+} from "./routes/contactRoutes.js";
 import authMiddleware from "./middleware/authMiddleware.js";
 
 dotenv.config({ path: "../.env" });
@@ -45,6 +49,8 @@ app.use("/api/driver", driverWorkflowRoutes);
 app.use("/api/track", publicTrackingRoutes);
 app.use("/api/public/track", publicTrackingRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/contact", contactPublicRoutes);
+app.use("/api/contact-messages", contactAdminRoutes);
 
 // Health check
 app.get("/api/health", authMiddleware, (req, res) => {

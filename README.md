@@ -188,6 +188,13 @@ Set values appropriate for your local PostgreSQL installation. The root
 | `JWT_SECRET` | Private signing secret for access tokens. |
 | `TRUST_PROXY_HOPS` | Number of trusted proxy hops; use `0` when not behind a proxy. |
 | `PUBLIC_TRACKING_RATE_LIMIT` | Public tracking request limit per IP per minute. |
+| `CONTACT_SUBMISSION_RATE_LIMIT` | Public contact form submission limit per IP per 15 minutes (defaults to `8`). |
+| `SMTP_HOST` | SMTP server hostname for Admin replies sent from the Inbox. |
+| `SMTP_PORT` | SMTP server port (for example, `587` or `465`). |
+| `SMTP_SECURE` | Optional `true` or `false`; defaults to `true` when `SMTP_PORT` is `465`. |
+| `SMTP_USER` | Optional SMTP username (must be paired with `SMTP_PASS`). |
+| `SMTP_PASS` | Optional SMTP password (must be paired with `SMTP_USER`). |
+| `SMTP_FROM` | Sender address used on outbound reply emails. |
 | `ADMIN_NAME` | Name for the initial seeded Admin. |
 | `ADMIN_EMAIL` | Email for the initial seeded Admin. |
 | `ADMIN_PASSWORD` | Password for the initial seeded Admin. |
@@ -199,6 +206,24 @@ bcrypt hash.
 
 For a frontend build that uses a non-default API URL, set `VITE_API_URL` in the
 client build environment. The frontend otherwise uses `http://localhost:5000`.
+
+### 3b. Run database migrations (existing databases)
+
+For an already-initialized local database (`nexora_logistics` or
+`nexora_logistics_test`), apply pending SQL migrations from `server/`:
+
+```powershell
+Set-Location server
+npm run migrate
+```
+
+The migration runner tracks applied files in `schema_migrations`, executes each
+new migration inside a transaction, and refuses non-local hosts or database
+names other than `nexora_logistics` and `nexora_logistics_test`. To target a
+different allowed local database explicitly, set `MIGRATE_DATABASE_URL` when
+invoking the command. Fresh databases initialized from `server/database/schema.sql`
+already include the contact inquiry tables and record `001_contact_inquiries`
+in `schema_migrations`.
 
 ### 4. Seed the first Admin account
 
@@ -245,6 +270,7 @@ Vite prints the local development URL when it starts (normally
 | `npm run dev` | Start the Vite development server. |
 | `npm run build` | Create the production frontend build in `client/dist/`. |
 | `npm run lint` | Run ESLint against the client source. |
+| `npm test` | Run focused auth-storage tests with Node's test runner. |
 | `npm run preview` | Preview a previously created Vite build locally. |
 
 ### `server/`
@@ -254,6 +280,8 @@ Vite prints the local development URL when it starts (normally
 | `npm run dev` | Run the API with Node's watch mode. |
 | `npm start` | Start the API without watch mode. |
 | `npm run seed:admin` | Create the configured initial Admin if the email is not already present. |
+| `npm run seed:admin:test` | Seed the Admin only in the guarded local integration-test database. |
+| `npm run migrate` | Apply pending SQL migrations to the allowed local database. |
 | `npm test` | Run the Node.js test suite. |
 
 ## Automated Tests and Limitations
@@ -264,15 +292,26 @@ Run the backend tests from `server/`:
 npm test
 ```
 
-The integration suite requires `DATABASE_URL`, `JWT_SECRET`, and Admin seed
-credentials in the root `.env`. It starts a separate API process and explicitly
-refuses database URLs that do not point to `localhost`, `127.0.0.1`, or `::1`
-and the database named `nexora_logistics`.
+The integration suite requires `TEST_DATABASE_URL`, `JWT_SECRET`, and Admin
+seed credentials in the root `.env`. `TEST_DATABASE_URL` must point to a
+dedicated local database named `nexora_logistics_test`; the suite refuses all
+other hosts and database names. Keep the application `DATABASE_URL` separate.
 
-The suite creates tagged test records and removes those records during cleanup.
-Use a dedicated local development/test database, do not point it at production
-or valuable data, and retain a backup if the database contains anything
-important. Tests may require the project schema and a configured Admin account.
+Create and initialize the dedicated test database, configure
+`TEST_DATABASE_URL` in the root `.env`, then seed its Admin and run the suite
+from `server/`:
+
+```powershell
+createdb -U postgres nexora_logistics_test
+psql -U postgres -d nexora_logistics_test -f database/schema.sql
+npm run seed:admin:test
+npm test
+```
+
+The test seed script is also restricted to the local `nexora_logistics_test`
+database. The suite creates tagged test records and deletes those records
+during cleanup. Never point it at production or a database containing valuable
+data.
 
 The automated tests cover authentication and roles, user/driver lifecycle,
 shipment creation and search, assignment concurrency and validation, delivery
@@ -308,6 +347,12 @@ Responses use JSON.
 | `GET` | `/api/track/:trackingNumber` | Public shipment tracking; rate limited. |
 | `GET` | `/api/public/track/:trackingNumber` | Public tracking alias; rate limited. |
 | `GET` | `/api/dashboard`, `/api/dashboard/summary` | Admin and Staff dashboard statistics. |
+| `POST` | `/api/contact` | Public contact and job inquiry submission (supports optional driver CV upload); rate limited. |
+| `GET` | `/api/contact-messages` | Admin lists inquiries with optional `category` and `status` filters. |
+| `GET` | `/api/contact-messages/:id` | Admin reads a single inquiry and its reply history. |
+| `GET` | `/api/contact-messages/:id/attachment` | Admin downloads an inquiry's CV attachment. |
+| `POST` | `/api/contact-messages/:id/read` | Admin marks a `new` inquiry as `read`. |
+| `POST` | `/api/contact-messages/:id/replies` | Admin sends an SMTP email reply and logs delivery status (`sent` or `failed`). |
 | `GET` | `/api/health` | Authenticated API health response. |
 
 The public tracking response contains the tracking number, origin, destination,

@@ -1,61 +1,70 @@
+import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
 export default function PublicFooter() {
   return (
     <footer className="bg-slate-950 text-white">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-14 md:grid-cols-2 md:px-8 lg:grid-cols-4">
-        <div className="lg:col-span-1">
-          <a href="/#home" className="inline-flex flex-col">
-            <span className="text-2xl font-extrabold tracking-tight">
-              NEXORA
+      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-2 md:px-8 lg:grid-cols-4 lg:px-10">
+        <div>
+          <Link to="/#home" className="inline-flex items-center gap-3">
+            <img
+              src="/Nexora-Logo.png"
+              alt="Nexora Logistics"
+              className="h-9 w-9 rounded-full object-contain"
+            />
+            <span className="text-lg font-bold tracking-tight text-white">
+              Nexora Logistics
             </span>
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">
-              Logistics
-            </span>
-          </a>
+          </Link>
 
-          <p className="mt-5 max-w-xs text-sm leading-7 text-slate-400">
-            A connected platform for shipment management, fleet coordination,
-            dispatch, and shipment tracking.
+          <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">
+            Shipment records, fleet coordination, dispatch workflows, and public
+            tracking in one connected platform.
           </p>
         </div>
 
         <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
             Quick Links
           </h3>
 
-          <ul className="mt-5 space-y-3 text-sm text-slate-400">
+          <ul className="mt-4 space-y-2.5 text-sm text-slate-400">
             <li>
-              <a href="/#home" className="transition hover:text-white">
+              <a href="/#home" className="transition-colors hover:text-white">
                 Home
               </a>
             </li>
             <li>
-              <a href="/#services" className="transition hover:text-white">
+              <a
+                href="/#services"
+                className="transition-colors hover:text-white"
+              >
                 Services
               </a>
             </li>
             <li>
               <a
                 href="/#how-it-works"
-                className="transition hover:text-white"
+                className="transition-colors hover:text-white"
               >
                 How It Works
               </a>
             </li>
             <li>
-              <a href="/#about" className="transition hover:text-white">
+              <a href="/#about" className="transition-colors hover:text-white">
                 About Us
               </a>
             </li>
             <li>
-              <a href="/#faq" className="transition hover:text-white">
+              <a href="/#faq" className="transition-colors hover:text-white">
                 FAQ
               </a>
             </li>
             <li>
-              <a href="/#contact" className="transition hover:text-white">
+              <a
+                href="/#contact"
+                className="transition-colors hover:text-white"
+              >
                 Contact
               </a>
             </li>
@@ -63,69 +72,68 @@ export default function PublicFooter() {
         </div>
 
         <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-            Our Services
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Services
           </h3>
 
-          <ul className="mt-5 space-y-3 text-sm text-slate-400">
+          <ul className="mt-4 space-y-2.5 text-sm text-slate-400">
             <li>
-              <a
-                href="/services/shipment-management"
-                className="transition hover:text-white"
+              <Link
+                to="/services/shipment-management"
+                className="transition-colors hover:text-white"
               >
                 Shipment Management
-              </a>
+              </Link>
             </li>
             <li>
-              <a
-                href="/services/fleet-management"
-                className="transition hover:text-white"
+              <Link
+                to="/services/fleet-management"
+                className="transition-colors hover:text-white"
               >
                 Fleet Management
-              </a>
+              </Link>
             </li>
             <li>
-              <a
-                href="/services/dispatch-management"
-                className="transition hover:text-white"
+              <Link
+                to="/services/dispatch-management"
+                className="transition-colors hover:text-white"
               >
                 Dispatch Management
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/track" className="transition hover:text-white">
+              <Link
+                to="/track"
+                className="transition-colors hover:text-white"
+              >
                 Shipment Tracking
-              </a>
+              </Link>
             </li>
           </ul>
         </div>
 
         <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
             Internal Access
           </h3>
 
-          <p className="mt-5 text-sm leading-7 text-slate-400">
-            Authorized team members can access the internal logistics
-            management system through the staff login page.
+          <p className="mt-4 text-sm leading-6 text-slate-400">
+            Authorized team members sign in here to manage daily operations.
           </p>
 
-          <a
-            href="/login"
-            className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-400 transition hover:text-blue-300"
+          <Link
+            to="/login"
+            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-400 transition-colors hover:text-blue-300"
           >
             Staff Login
-            <ArrowRight size={16} />
-          </a>
+            <ArrowRight size={15} />
+          </Link>
         </div>
       </div>
 
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-6 text-xs text-slate-500 md:flex-row md:items-center md:justify-between md:px-8">
-          <p>
-            © {new Date().getFullYear()} Nexora Logistics. All rights
-            reserved.
-          </p>
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-5 text-xs text-slate-500 md:flex-row md:items-center md:justify-between md:px-8 lg:px-10">
+          <p>© {new Date().getFullYear()} Nexora Logistics. All rights reserved.</p>
           <p>Logistics Management System</p>
         </div>
       </div>

@@ -14,6 +14,7 @@ import loginLimiter from "../middleware/loginLimiter.js";
 dotenv.config({ path: "../.env" });
 
 const { Pool } = pg;
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const testRun = `v11${Date.now().toString(36)}`;
 const testPassword = `Nexora-${testRun}-Test!`;
 const testEmail = `${testRun}@example.test`;
@@ -87,21 +88,21 @@ async function createShipment(label, weight) {
 }
 
 before(async () => {
-  if (!process.env.DATABASE_URL || !process.env.JWT_SECRET) {
-    throw new Error("DATABASE_URL and JWT_SECRET must be configured in ../.env.");
+  if (!testDatabaseUrl || !process.env.JWT_SECRET) {
+    throw new Error("TEST_DATABASE_URL and JWT_SECRET must be configured in ../.env.");
   }
 
-  const database = new URL(process.env.DATABASE_URL);
+  const database = new URL(testDatabaseUrl);
   if (
     !["localhost", "127.0.0.1", "::1"].includes(database.hostname) ||
-    database.pathname !== "/nexora_logistics"
+    database.pathname !== "/nexora_logistics_test"
   ) {
     throw new Error(
-      "Integration tests are restricted to the local nexora_logistics database.",
+      "Integration tests are restricted to the local nexora_logistics_test database.",
     );
   }
 
-  pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  pool = new Pool({ connectionString: testDatabaseUrl });
   await pool.query("SELECT 1");
 
   const port = await reservePort();
@@ -110,6 +111,7 @@ before(async () => {
     cwd: path.resolve(here, ".."),
     env: {
       ...process.env,
+      DATABASE_URL: testDatabaseUrl,
       PORT: String(port),
       TRUST_PROXY_HOPS: "0",
       PUBLIC_TRACKING_RATE_LIMIT: "30",
@@ -311,6 +313,18 @@ test("Version 1.1 authentication, operations, tracking, and dashboard workflows"
   });
 
   await t.test("user and driver account lifecycle and role permissions", async (userTest) => {
+    await expectStatus("/api/drivers", 400, {
+      method: "POST",
+      token: adminToken,
+      body: {
+        full_name: `Weak Password Driver ${testRun}`,
+        email: `${testRun}-weak-password@example.test`,
+        password: "short",
+        license_no: `WEAK-${testRun}`,
+        phone: "5550103002",
+      },
+    });
+
     const user = await expectStatus("/api/users", 201, {
       method: "POST",
       token: adminToken,

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Package, Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
 
 const navigation = [
   { label: "Home", href: "/#home" },
@@ -45,19 +46,20 @@ export default function PublicNavbar() {
         className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10"
         aria-label="Main navigation"
       >
-        {/* Logo */}
         <a
           href="/#home"
           onClick={closeMenus}
           className="flex shrink-0 items-center gap-3"
           aria-label="Nexora home"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white shadow-lg backdrop-blur-md">
-            <Package size={23} strokeWidth={2.2} />
-          </span>
+          <img
+            src="/Nexora-Logo.png"
+            alt="Nexora"
+            className="h-11 w-11 rounded-full object-contain"
+          />
 
-          <span className="text-2xl font-extrabold tracking-tight text-white">
-            Nexora<span className="text-blue-400">.</span>
+          <span className="text-xl font-extrabold tracking-tight text-white">
+            Nexora Logistics
           </span>
         </a>
 
@@ -83,16 +85,16 @@ export default function PublicNavbar() {
                 </button>
 
                 {servicesOpen && (
-                  <div className="absolute left-0 top-full mt-4 w-64 overflow-hidden rounded-xl border border-white/10 bg-slate-950/95 p-2 shadow-2xl backdrop-blur-xl">
+                  <div className="absolute left-0 top-full mt-3 w-64 overflow-hidden rounded-lg border border-white/10 bg-slate-950/95 p-1.5 shadow-xl backdrop-blur-md">
                     {item.children.map((child) => (
-                      <a
+                      <Link
                         key={child.label}
-                        href={child.href}
+                        to={child.href}
                         onClick={closeMenus}
-                        className="block rounded-lg px-4 py-3 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-blue-300"
+                        className="block rounded-md px-3.5 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-blue-300"
                       >
                         {child.label}
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 )}
@@ -111,13 +113,13 @@ export default function PublicNavbar() {
         </div>
 
         {/* Staff Login */}
-        <a
-          href="/login"
-          className="hidden shrink-0 items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-bold text-blue-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50 xl:inline-flex"
+        <Link
+          to="/login"
+          className="hidden shrink-0 items-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition hover:bg-blue-50 xl:inline-flex"
         >
           Staff Login
-          <ArrowUpRight size={17} />
-        </a>
+          <ArrowUpRight size={16} />
+        </Link>
 
         {/* Mobile Menu Button */}
         <button
@@ -159,14 +161,14 @@ export default function PublicNavbar() {
                   {servicesOpen && (
                     <div className="mt-3 flex flex-col gap-1 border-l border-white/20 pl-4">
                       {item.children.map((child) => (
-                        <a
+                        <Link
                           key={child.label}
-                          href={child.href}
+                          to={child.href}
                           onClick={closeMenus}
-                          className="rounded-lg py-2 text-sm font-medium text-white/70 transition hover:text-blue-300"
+                          className="rounded-md py-2 text-sm font-medium text-white/75 transition-colors hover:text-blue-300"
                         >
                           {child.label}
-                        </a>
+                        </Link>
                       ))}
                     </div>
                   )}
@@ -183,14 +185,14 @@ export default function PublicNavbar() {
               ),
             )}
 
-            <a
-              href="/login"
+            <Link
+              to="/login"
               onClick={closeMenus}
-              className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-center font-bold text-white transition hover:bg-blue-500"
+              className="flex items-center justify-center gap-2 rounded-md bg-blue-600 px-5 py-3 text-center font-bold text-white transition-colors hover:bg-blue-500"
             >
               Staff Login
               <ArrowUpRight size={17} />
-            </a>
+            </Link>
           </div>
         </div>
       )}

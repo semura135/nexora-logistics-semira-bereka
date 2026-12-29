@@ -7,7 +7,9 @@
     "test": "node --test",
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "seed:admin": "node scripts/seedAdmin.js"
+    "seed:admin": "node scripts/seedAdmin.js",
+    "seed:admin:test": "node scripts/seedTestAdmin.js",
+    "migrate": "node scripts/migrate.js"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +23,8 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "nodemailer": "^11.4.1",
     "pg": "^8.23.1"
   }
 }

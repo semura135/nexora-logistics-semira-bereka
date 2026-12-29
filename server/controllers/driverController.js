@@ -129,10 +129,10 @@ export const createDriver = async (req, res, next) => {
       });
     }
 
-    if (typeof password !== "string" || !password) {
+    if (typeof password !== "string" || password.length < 8) {
       return res.status(400).json({
         success: false,
-        message: "A password is required.",
+        message: "Password must contain at least 8 characters.",
       });
     }
 

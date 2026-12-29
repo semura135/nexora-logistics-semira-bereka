@@ -14,6 +14,10 @@ const seedAdmin = async () => {
     throw new Error("ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD must be configured.");
   }
 
+  if (password.length < 8) {
+    throw new Error("ADMIN_PASSWORD must contain at least 8 characters.");
+  }
+
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error("ADMIN_EMAIL must be a valid email address.");
   }
@@ -32,15 +36,13 @@ const seedAdmin = async () => {
 
   const passwordHash = await bcrypt.hash(password, 12);
 
-  const result = await pool.query(
+  await pool.query(
     `INSERT INTO users (full_name, email, password_hash, role)
-     VALUES ($1, $2, $3, 'admin')
-     RETURNING id, full_name, email, role`,
+     VALUES ($1, $2, $3, 'admin')`,
     [name, email, passwordHash],
   );
 
-  console.log("Admin account created successfully:");
-  console.log(result.rows[0]);
+  console.log("Admin account created successfully.");
 };
 
 try {
