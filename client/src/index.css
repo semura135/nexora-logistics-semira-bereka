@@ -1,0 +1,373 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+:root {
+  font-family: "Inter", system-ui, sans-serif;
+  color: #14181f;
+  background: #f6f7f9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  text-decoration: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Hero truck animation */
+@keyframes truck-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+.hero-truck {
+  animation: truck-float 5s ease-in-out infinite;
+}
+
+/* Smooth section reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 700ms ease,
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 {
+  transition-delay: 100ms;
+}
+
+.reveal-delay-2 {
+  transition-delay: 200ms;
+}
+
+.reveal-delay-3 {
+  transition-delay: 300ms;
+}
+
+.reveal-delay-4 {
+  transition-delay: 400ms;
+}
+
+/* Tracking background */
+.tracking-orb {
+  animation: orb-drift 12s ease-in-out infinite alternate;
+}
+
+@keyframes orb-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-45px, 35px, 0);
+  }
+}
+
+/* Service cards */
+.service-card {
+  transition:
+    transform 350ms ease,
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.service-card:hover {
+  transform: translateY(-9px);
+  border-color: #bfdbfe;
+  box-shadow: 0 24px 50px rgba(15, 23, 42, 0.09);
+}
+
+/* About section decorative rings */
+.about-ring {
+  animation: ring-rotate 35s linear infinite;
+}
+
+@keyframes ring-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Workflow line */
+.workflow-line {
+  background-size: 200% 100%;
+  animation: line-flow 5s linear infinite;
+}
+
+@keyframes line-flow {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Tracking result entrance */
+.tracking-result {
+  animation: result-enter 450ms ease both;
+}
+
+@keyframes result-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Footer links */
+.footer-link {
+  transition:
+    color 200ms ease,
+    transform 200ms ease;
+}
+
+.footer-link:hover {
+  color: #93c5fd;
+  transform: translateX(3px);
+}
+
+/* CTA decorative movement */
+.cta-panel {
+  isolation: isolate;
+}
+
+/* Service page editorial motion */
+@keyframes service-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes service-media-settle {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes service-flow-sweep {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.service-hero-copy {
+  animation: service-enter-up 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.service-hero-media {
+  animation: service-media-settle 780ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.service-media-zoom {
+  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .service-media-zoom {
+  transform: scale(1.035);
+}
+
+.service-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.service-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.service-flow-line {
+  background-image: linear-gradient(
+    90deg,
+    rgba(203, 213, 225, 0.9) 0%,
+    rgba(29, 78, 216, 0.85) 35%,
+    rgba(59, 130, 246, 0.95) 50%,
+    rgba(203, 213, 225, 0.9) 65%,
+    rgba(203, 213, 225, 0.9) 100%
+  );
+  background-size: 200% 100%;
+  animation: service-flow-sweep 7s linear infinite;
+}
+
+/* Internal overlay motion */
+@keyframes overlay-fade-scale {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.overlay-enter {
+  animation: overlay-fade-scale 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.drawer-enter {
+  animation: drawer-slide-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Cinematic homepage brand intro */
+@keyframes intro-logo-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes intro-char-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes intro-rule-in {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes intro-progress-sweep {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.intro-logo-in {
+  animation: intro-logo-in 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-char {
+  display: inline-block;
+  opacity: 0;
+  animation: intro-char-reveal 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-rule-in {
+  animation: intro-rule-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 620ms forwards;
+}
+
+.intro-progress {
+  animation: intro-progress-sweep 1950ms linear forwards;
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal,
+  .service-reveal,
+  .service-hero-copy,
+  .service-hero-media {
+    opacity: 1;
+    transform: none;
+  }
+
+  .service-flow-line {
+    animation: none;
+    background-image: none;
+    background-color: #cbd5e1;
+  }
+}
